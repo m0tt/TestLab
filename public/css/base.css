@@ -1,0 +1,284 @@
+/*
+ * TestLab base styles: font, colour tokens (light and dark), reset, typography, layout.
+ *
+ * Styling rules that keep Hard mode working (see /js/hardmode.js):
+ * - Style with classes and element selectors. Hard mode renames classes and rewrites these
+ *   stylesheets to match, so class selectors keep working.
+ * - Never style by [data-testid] or [data-hook]; Hard mode removes both.
+ * - Express state with ARIA or data-state attributes, not by toggling classes in JS.
+ */
+
+@font-face {
+  font-family: 'Recursive';
+  src: url('/fonts/recursive-latin-full.woff2') format('woff2-variations');
+  font-weight: 300 1000;
+  font-style: oblique 0deg 15deg;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+
+  /* Engineering-pad paper, ink and the browser-inspector blue. */
+  --pad: #edf2e8;
+  --sheet: #fbfcf8;
+  --ink: #18222f;
+  --graphite: #5b6672;
+  --rule: #c9d4c0;
+  --rule-strong: #8f9c88;
+  --inspector: #2b6cdf;
+  --inspector-fill: rgb(43 108 223 / 0.1);
+  --inspector-ink: #ffffff;
+  --hazard: #f0b323;
+  --hazard-ink: #18222f;
+  --pass: #1e7f4f;
+  --pass-fill: #dcefe2;
+  --fail: #c2362b;
+  --fail-fill: #f8dfdb;
+
+  /* Type: one variable family. --mono and --casl drive Recursive's MONO and CASL axes. */
+  --font: 'Recursive', ui-sans-serif, system-ui, sans-serif;
+  --mono: 0;
+  --casl: 0;
+
+  /* Modular scale, ratio 1.25. */
+  --step--1: 0.8rem;
+  --step-0: 1rem;
+  --step-1: 1.25rem;
+  --step-2: 1.563rem;
+  --step-3: 1.953rem;
+  --step-4: clamp(2.2rem, 1.6rem + 2.6vw, 3.052rem);
+  --step-5: clamp(2.6rem, 1.6rem + 4.4vw, 4.2rem);
+
+  /* Spacing, in rem. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4.5rem;
+
+  --radius-s: 3px;
+  --radius-m: 6px;
+  --measure: 68ch;
+  --page-width: 72rem;
+}
+
+/* Dark theme: the user's choice, or the system's when they haven't chosen. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --pad: #12181f;
+  --sheet: #1a222c;
+  --ink: #e6ece2;
+  --graphite: #9aa5ae;
+  --rule: #2c3743;
+  --rule-strong: #4b5866;
+  --inspector: #6ea1ff;
+  --inspector-fill: rgb(110 161 255 / 0.14);
+  --inspector-ink: #0d1520;
+  --pass: #5cc48c;
+  --pass-fill: #173326;
+  --fail: #f07a6e;
+  --fail-fill: #3a1d1b;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --pad: #12181f;
+    --sheet: #1a222c;
+    --ink: #e6ece2;
+    --graphite: #9aa5ae;
+    --rule: #2c3743;
+    --rule-strong: #4b5866;
+    --inspector: #6ea1ff;
+    --inspector-fill: rgb(110 161 255 / 0.14);
+    --inspector-ink: #0d1520;
+    --pass: #5cc48c;
+    --pass-fill: #173326;
+    --fail: #f07a6e;
+    --fail-fill: #3a1d1b;
+  }
+}
+
+/* ---- Reset ---- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+  font-variation-settings:
+    'MONO' var(--mono),
+    'CASL' var(--casl);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--pad);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  font-weight: 400;
+}
+
+img,
+svg,
+video,
+canvas {
+  display: block;
+  max-width: 100%;
+}
+
+input,
+button,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* ---- Typography ---- */
+
+h1,
+h2,
+h3,
+h4 {
+  --casl: 1;
+  line-height: 1.1;
+  font-weight: 800;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--step-5);
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  font-size: var(--step-3);
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  font-size: var(--step-1);
+  font-weight: 700;
+}
+
+h4 {
+  font-size: var(--step-0);
+  font-weight: 700;
+}
+
+p,
+li {
+  max-width: var(--measure);
+  text-wrap: pretty;
+}
+
+a {
+  color: var(--inspector);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+code,
+kbd,
+samp,
+pre {
+  --mono: 1;
+  font-family: var(--font);
+  font-size: 0.9em;
+}
+
+code {
+  padding: 0.05em 0.3em;
+  border-radius: var(--radius-s);
+  background: var(--inspector-fill);
+}
+
+pre {
+  overflow-x: auto;
+  padding: var(--space-4);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+  background: var(--sheet);
+}
+
+pre code {
+  padding: 0;
+  background: none;
+}
+
+strong {
+  font-weight: 700;
+}
+
+::selection {
+  background: var(--inspector);
+  color: var(--inspector-ink);
+}
+
+/* ---- Focus: the same blue as the inspector highlight ---- */
+
+:focus-visible {
+  outline: 2px solid var(--inspector);
+  outline-offset: 2px;
+}
+
+/* ---- Layout ---- */
+
+.wrap {
+  width: min(100% - 2 * var(--space-5), var(--page-width));
+  margin-inline: auto;
+}
+
+main {
+  flex: 1;
+  padding-block: var(--space-7) var(--space-8);
+}
+
+.stack > * + * {
+  margin-top: var(--space-4);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

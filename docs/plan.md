@@ -21,7 +21,7 @@ Choices made: **Node + Express + TypeScript** backend, **vanilla HTML/CSS/JS** f
 | M4 | Files API | [x] |
 | M5 | Testing-helper API | [x] |
 | M6 | API documentation (OpenAPI + Swagger UI) | [x] |
-| M7 | Frontend foundation (layout, styles, home page, Hard mode) | [ ] |
+| M7 | Frontend foundation (layout, styles, home page, Hard mode) | [x] |
 | M8 | Pages: Login & Forms | [ ] |
 | M9 | Pages: Buttons, Drag & drop, Mouse & keyboard | [ ] |
 | M10 | Pages: Tables, Dynamic content / waits | [ ] |
@@ -73,8 +73,9 @@ TestLab_AI_ver2/
 │  └─ openapi.yaml         # OpenAPI spec served at /api-docs (M6)
 ├─ public/
 │  ├─ index.html           # home page and catalogue of all pages
-│  ├─ css/                 # base.css, components.css (M7)
-│  ├─ js/                  # shared (nav, hardmode, api client) + one module per page (M7)
+│  ├─ css/                 # base.css, components.css
+│  ├─ js/                  # app, layout, hardmode, xray, api, ui, catalogue; pages/<slug>.js per page
+│  ├─ fonts/               # Recursive variable font (OFL)
 │  ├─ img/                 # local SVG product images
 │  └─ pages/*.html         # dashboard.html is an M2 placeholder until M8
 └─ README.md               (M16)
@@ -178,11 +179,19 @@ TestLab_AI_ver2/
 
 **Done when:** "Try it out" works in Swagger UI, and Postman imports the spec without errors.
 
-## M7 — Frontend foundation  [ ]
-- [ ] Load the `frontend-design` skill and set the visual direction (colours, type, spacing)
-- [ ] `base.css`, `components.css`, light and dark themes
-- [ ] Shared header and nav, footer, `api.js` fetch helper, `hardmode.js`
-- [ ] Home page: a card for each page with a short description
+## M7 — Frontend foundation  [x]
+- [x] Load the `frontend-design` skill and set the visual direction (colours, type, spacing)
+- [x] `base.css`, `components.css`, light and dark themes
+- [x] Shared header and nav, footer, `api.js` fetch helper, `hardmode.js`
+- [x] Home page: a card for each page with a short description
+
+**Decisions made while building:**
+- Visual direction, "the inspector's bench": engineering-pad green paper (`#EDF2E8`), ink (`#18222F`) and the browser inspector's blue (`#2B6CDF`) for links, focus and highlights; hazard amber only for the Hard mode band. One local variable font, Recursive (OFL, `public/fonts/`): casual heavy headings, linear sans for text, its mono axis for code. Hovering a page entry draws the inspector highlight with the entry's `getByTestId(...)` locator.
+- Every page uses the same skeleton: `<div data-slot="header">`, `<main class="wrap">`, `<div data-slot="footer">`, `base.css` + `components.css`, `theme-init.js` in `<head>`, and one module script that calls `startPage({ init })` from `/js/app.js`. `startPage` renders the header and footer, runs `init`, then applies Hard mode and the test-ID overlay.
+- Header switches: **Show test IDs** (outlines every `data-testid` element with its ID, in a layer that ignores the mouse), **Hard mode** and **Dark theme**. All three are remembered in localStorage (`testlab.showTestIds`, `testlab.hardMode`, `testlab.theme`); without a saved theme the system setting is used.
+- Hard mode: `?hard=1` turns it on for that load and `?hard=0` off, overriding the saved switch. It removes `data-testid` and `data-hook`, gives every `id` and `class` a random name (new on each load), rewrites the stylesheets to match, and rewrites id references (`for`, `aria-labelledby`, `aria-describedby`, `aria-controls`, `list`, `href="#..."`, ...). Elements added later are handled by a MutationObserver; open shadow roots call `applyHardMode(root)`. Page scripts therefore keep element references from `init` and style state with ARIA or `data-state`, never classes.
+- The footer shows the server version and has a **Reset practice data** button (`POST /api/reset`, then a toast).
+- Shared helpers: `api.js` (`api.get/post/put/patch/delete`, `request()` with status and headers, `ApiRequestError` carrying the error code and details), `ui.js` (`h()` element builder, `toast()`), `catalogue.js` (the 17 pages; set `built: true` when a page lands so its entry becomes a link). Unbuilt pages are listed but are not links.
 
 **Done when:** the home page lists all 17 pages, and Hard mode visibly strips test IDs.
 

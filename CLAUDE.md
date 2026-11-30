@@ -40,7 +40,7 @@ Before calling a module done, run `npm run lint && npm run typecheck && npm run 
 - `server/routes/*.ts`: one router per area (`health`, `testing` (reset plus the M5 HTTP helpers), `auth`, `admin`, `users`, `products`, `orders`, `files`, `download`, `docs`). Routers that need the DB are factories: `createXRouter(db)`.
 - `server/openapi.yaml`: the API spec (OpenAPI 3.0.3). `routes/docs.ts` reads it once at start-up and serves Swagger UI at `/api-docs` plus the spec at `/api-docs/openapi.yaml` and `.json`. Paths are relative to the `/api` server URL (`/products`, not `/api/products`). The file is not compiled, so the Docker image (M16) must copy `server/openapi.yaml`. Restart the server after editing it.
 - `server/middleware/`: `requestId`, `errors` (`ApiError`, `apiNotFound`, `errorHandler`), `auth` (`sessionMiddleware`, `requireAuth(db)`, `optionalAuth(db)`, `requireRole(...)`, `requireApiKey`, `requirePageSession(db)`), `delay` (`waitFor(res, ms)`, abort-aware), `rateLimit` (`createRateLimiter()` returns `{ middleware, reset }`; its 429 uses the normal error body).
-- `public/`: static frontend served as-is. Vanilla HTML/CSS/ES modules, no build step. `pages/dashboard.html` is an M2 placeholder; protected pages get a `requirePageSession` guard in `app.ts` before `express.static`, which redirects to `/pages/login.html?next=…`.
+- `public/`: static frontend served as-is. Vanilla HTML/CSS/ES modules, no build step. `css/base.css` (tokens, light/dark, type) and `css/components.css`; `js/app.js` (`startPage`), `layout.js` (header/footer), `hardmode.js`, `xray.js` (Show test IDs), `api.js`, `ui.js` (`h()`, `toast()`), `catalogue.js` (the 17 pages; flip `built: true` when one lands); `js/pages/<slug>.js` per page. `pages/dashboard.html` is an M2 placeholder; protected pages get a `requirePageSession` guard in `app.ts` before `express.static`, which redirects to `/pages/login.html?next=…`.
 
 ## Conventions
 
@@ -66,7 +66,9 @@ Before calling a module done, run `npm run lint && npm run typecheck && npm run 
 **Frontend (M7 onwards)**
 
 - Every interactive element has a stable, unique `data-testid` (kebab-case, e.g. `login-submit`).
-- Every page must work in Hard mode (`?hard=1`), which strips test IDs and randomises `id`/`class` values. Don't rely on ids or classes in page JS; use `data-*` hooks or element references.
+- Every page must work in Hard mode (`?hard=1`), which removes `data-testid` and `data-hook` and renames every `id` and `class` (stylesheets and id references such as `for`/`aria-*` are rewritten to match). So: grab elements via `data-hook` only inside `init` and keep the references; never look elements up by id or class; style state with ARIA or `data-state` attributes, never by toggling classes; never style by `[data-testid]`. Custom elements with open shadow roots call `applyHardMode(shadowRoot)`.
+- Page skeleton: copy `public/index.html` (header/footer slots, both stylesheets, `theme-init.js` in `<head>`, one module that calls `startPage({ init })`). Open `<main>` with `.page-intro`: an `h1` (`data-testid="page-title"`), a `.lede` saying what the page is for, and a `.tricks` note naming the deliberate tricks.
+- Visual language: Recursive only (headings casual and heavy via `--casl: 1`, code via `--mono: 1`); colours only from the tokens in `base.css`; inspector blue for focus and highlights, hazard amber only for Hard mode and trick notes. Check light, dark and a 390px viewport.
 - No external CDNs, fonts or images: everything is local so the site works offline.
 - Pages are deliberately tricky (delays, overlays, shadow DOM), but the tricks must be intentional and described on the page. Unintended flakiness is a bug.
 

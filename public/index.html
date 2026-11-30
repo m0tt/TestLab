@@ -3,13 +3,83 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>TestLab</title>
+    <title>TestLab: practice pages for test automation</title>
+    <meta
+      name="description"
+      content="Practice pages and a REST API for learning Playwright, Selenium and Postman."
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/fonts/recursive-latin-full.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <script src="/js/theme-init.js"></script>
+    <script type="module" src="/js/pages/home.js"></script>
   </head>
   <body>
-    <main>
-      <h1 data-testid="page-title">TestLab</h1>
-      <p>A practice site for test automation. The pages arrive in M7 onwards.</p>
-      <p><a href="/api/health" data-testid="health-link">API health check</a></p>
+    <div data-slot="header"></div>
+    <main class="wrap">
+      <section class="hero" aria-labelledby="hero-title">
+        <div>
+          <h1 id="hero-title" data-testid="page-title">Pages built to be tested.</h1>
+          <p class="lede">
+            Seventeen practice pages for Playwright and Selenium, and a REST API for Postman. Every
+            page is tricky on purpose, and each trick is explained on the page.
+          </p>
+          <p>
+            Before a test run, reset the data with <code>POST /api/reset</code> or the button at the
+            bottom of this page. These accounts are always there:
+          </p>
+          <dl class="accounts" data-testid="seed-accounts">
+            <dt>Admin</dt>
+            <dd><code>admin@testlab.dev</code> / <code>Admin123!</code></dd>
+            <dt>User</dt>
+            <dd><code>user@testlab.dev</code> / <code>User123!</code></dd>
+            <dt>Locked</dt>
+            <dd><code>locked@testlab.dev</code></dd>
+          </dl>
+        </div>
+
+        <figure class="specimen" aria-labelledby="specimen-caption">
+          <div class="specimen-stage">
+            <button
+              type="button"
+              class="btn inspect specimen-target"
+              data-testid="specimen-button"
+              data-hook="specimen-button"
+            >
+              Run check
+            </button>
+          </div>
+          <p
+            class="specimen-result"
+            data-testid="specimen-result"
+            data-hook="specimen-result"
+            aria-live="polite"
+          ></p>
+          <figcaption class="specimen-note" id="specimen-caption" data-hook="specimen-note">
+            The blue chip is the locator a test would use for this button.
+          </figcaption>
+        </figure>
+      </section>
+
+      <section class="catalogue" id="pages" aria-labelledby="pages-title">
+        <div class="catalogue-head">
+          <h2 id="pages-title">Practice pages</h2>
+          <p>
+            Grouped by what they train. Hover a page to see its test ID, or switch on
+            <strong>Show test IDs</strong> in the header to see every one on a page.
+          </p>
+        </div>
+        <div class="catalogue-groups" data-hook="catalogue"></div>
+        <noscript><p>The page list needs JavaScript.</p></noscript>
+      </section>
     </main>
+    <div data-slot="footer"></div>
   </body>
 </html>

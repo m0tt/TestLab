@@ -1,0 +1,557 @@
+/*
+ * Shared components: header, switches, buttons, page intro, catalogue, specimen, footer,
+ * toasts, the Hard mode band and the "Show test IDs" overlay. See base.css for the rules that
+ * keep these working in Hard mode.
+ */
+
+/* ---- Header ---- */
+
+.site-header {
+  border-bottom: 1px solid var(--rule);
+  background: var(--sheet);
+}
+
+.site-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-6);
+  padding-block: var(--space-3);
+}
+
+.brand {
+  --casl: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink);
+  font-size: var(--step-1);
+  font-weight: 850;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+.brand-mark {
+  width: 1.4em;
+  height: 1.4em;
+  color: var(--inspector);
+}
+
+.site-nav ul {
+  display: flex;
+  gap: var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+
+.site-nav a {
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.site-nav a:hover,
+.site-nav a[aria-current='page'] {
+  text-decoration: underline;
+  text-decoration-color: var(--inspector);
+  text-decoration-thickness: 2px;
+}
+
+.site-switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin-left: auto;
+}
+
+/* ---- Switch (role="switch", state in aria-checked) ---- */
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  border: 0;
+  background: none;
+  font-size: var(--step--1);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.switch-track {
+  position: relative;
+  flex: none;
+  width: 2.1rem;
+  height: 1.2rem;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: 1rem;
+  background: var(--pad);
+  transition: background-color 0.15s;
+}
+
+.switch-thumb {
+  position: absolute;
+  top: 50%;
+  left: 0.15rem;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: var(--graphite);
+  transform: translateY(-50%);
+  transition:
+    transform 0.15s,
+    background-color 0.15s;
+}
+
+.switch[aria-checked='true'] .switch-track {
+  border-color: var(--inspector);
+  background: var(--inspector);
+}
+
+.switch[aria-checked='true'] .switch-thumb {
+  background: var(--inspector-ink);
+  transform: translate(0.9rem, -50%);
+}
+
+/* ---- Buttons ---- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 2.5rem;
+  padding: var(--space-2) var(--space-4);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-m);
+  background: var(--ink);
+  color: var(--sheet);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.btn:hover {
+  background: var(--inspector);
+  border-color: var(--inspector);
+  color: var(--inspector-ink);
+}
+
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.btn-quiet {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--rule-strong);
+}
+
+.btn-small {
+  min-height: 2rem;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--step--1);
+}
+
+.btn-on-hazard {
+  background: var(--hazard-ink);
+  border-color: var(--hazard-ink);
+  color: var(--hazard);
+}
+
+/* ---- Page intro: every page opens with a heading, its purpose and its tricks ---- */
+
+.page-intro {
+  margin-bottom: var(--space-7);
+}
+
+.page-intro > * + * {
+  margin-top: var(--space-4);
+}
+
+.page-intro .lede {
+  color: var(--graphite);
+  font-size: var(--step-1);
+  line-height: 1.45;
+}
+
+/* A plain-language note that names the deliberate tricks on a page. */
+.tricks {
+  max-width: var(--measure);
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--hazard);
+  background: var(--sheet);
+}
+
+/* ---- Home: hero ---- */
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: var(--space-7);
+  align-items: center;
+  margin-bottom: var(--space-8);
+}
+
+.hero > div > * + * {
+  margin-top: var(--space-5);
+}
+
+.hero h1 {
+  max-width: 12ch;
+}
+
+.hero .lede {
+  max-width: 46ch;
+  font-size: var(--step-1);
+  line-height: 1.45;
+}
+
+.accounts {
+  display: grid;
+  grid-template-columns: max-content auto;
+  gap: var(--space-1) var(--space-4);
+  padding: 0;
+  font-size: var(--step--1);
+}
+
+.accounts dt {
+  color: var(--graphite);
+}
+
+.accounts dd {
+  margin: 0;
+}
+
+/* The specimen: one real button under the inspector, showing the locator a test would use. */
+.specimen {
+  padding: var(--space-7) var(--space-6) var(--space-6);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+  background: var(--sheet);
+}
+
+.specimen-stage {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--space-6);
+}
+
+.inspect {
+  position: relative;
+}
+
+/* The highlight box and its locator chip, as the browser inspector draws them. */
+.inspect::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border: 1.5px dashed var(--inspector);
+  border-radius: calc(var(--radius-m) + 4px);
+  background: var(--inspector-fill);
+  pointer-events: none;
+}
+
+.inspect::before {
+  --mono: 1;
+  content: "getByTestId('" attr(data-testid) "')";
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: -6px;
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--radius-s);
+  background: var(--inspector);
+  color: var(--inspector-ink);
+  font-size: var(--step--1);
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* In Hard mode the test ID is gone, so the chip falls back to the role locator. */
+.specimen-target:not([data-testid])::before {
+  content: "getByRole('button', { name: 'Run check' })";
+}
+
+.specimen-target::after {
+  animation: inspect-in 0.6s 0.3s ease-out both;
+}
+
+@keyframes inspect-in {
+  from {
+    opacity: 0;
+    inset: -18px;
+  }
+}
+
+.specimen-result {
+  min-height: 1.55em;
+  margin-top: var(--space-5);
+  color: var(--graphite);
+  text-align: center;
+}
+
+.specimen-result[data-state='passed'] {
+  color: var(--pass);
+  font-weight: 600;
+}
+
+.specimen-note {
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--rule);
+  color: var(--graphite);
+  font-size: var(--step--1);
+}
+
+/* ---- Home: catalogue ---- */
+
+.catalogue > * + * {
+  margin-top: var(--space-7);
+}
+
+.catalogue-head > * + * {
+  margin-top: var(--space-3);
+}
+
+.catalogue-head p {
+  color: var(--graphite);
+}
+
+.group {
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 1fr);
+  gap: var(--space-5) var(--space-6);
+  padding-top: var(--space-5);
+  border-top: 1.5px solid var(--ink);
+}
+
+.group-head h3 {
+  font-size: var(--step-2);
+}
+
+.group-head p {
+  margin-top: var(--space-2);
+  color: var(--graphite);
+  font-size: var(--step--1);
+}
+
+.entries {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+
+.entry {
+  position: relative;
+  display: block;
+  height: 100%;
+  padding: var(--space-4);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+  background: var(--sheet);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.entry > * + * {
+  margin-top: var(--space-2);
+}
+
+.entry h4 {
+  font-size: var(--step-1);
+}
+
+.entry-description {
+  font-size: 0.95rem;
+}
+
+.entry-practise {
+  color: var(--graphite);
+  font-size: var(--step--1);
+}
+
+.entry-status {
+  color: var(--graphite);
+  font-size: var(--step--1);
+  font-style: oblique 10deg;
+}
+
+/* Not built yet: present in the list, but not a link. */
+.entry[aria-disabled='true'] {
+  border-style: dashed;
+  background: transparent;
+}
+
+.entry[aria-disabled='true'] h4,
+.entry[aria-disabled='true'] .entry-description {
+  color: var(--graphite);
+}
+
+/* A built entry is a link; hovering or focusing it shows the inspector highlight. */
+a.entry::after,
+a.entry::before {
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+
+a.entry:hover::after,
+a.entry:hover::before,
+a.entry:focus-visible::after,
+a.entry:focus-visible::before {
+  opacity: 1;
+}
+
+a.entry:focus-visible {
+  outline: none;
+}
+
+a.entry:not([data-testid])::before {
+  content: 'No test ID: use the role or the text';
+}
+
+/* ---- Footer ---- */
+
+.site-footer {
+  border-top: 1px solid var(--rule);
+  background: var(--sheet);
+  font-size: var(--step--1);
+}
+
+.site-footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-6);
+  padding-block: var(--space-5);
+}
+
+.site-footer-note {
+  flex: 1 1 24rem;
+  color: var(--graphite);
+}
+
+.site-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+
+/* ---- Hard mode band ---- */
+
+.hard-band {
+  border-bottom: 1px solid var(--hazard-ink);
+  background:
+    repeating-linear-gradient(-45deg, var(--hazard-ink) 0 10px, var(--hazard) 10px 20px) left /
+      1.25rem 100% no-repeat,
+    var(--hazard);
+  color: var(--hazard-ink);
+  font-size: var(--step--1);
+}
+
+.hard-band-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-5);
+  padding-block: var(--space-2);
+}
+
+/* ---- Toasts ---- */
+
+.toast-region {
+  position: fixed;
+  right: var(--space-5);
+  bottom: var(--space-5);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: min(24rem, calc(100vw - 2 * var(--space-5)));
+}
+
+.toast {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--rule-strong);
+  border-left-width: 4px;
+  border-radius: var(--radius-m);
+  background: var(--sheet);
+  font-size: var(--step--1);
+  animation: toast-in 0.2s ease-out;
+}
+
+.toast[data-tone='success'] {
+  border-left-color: var(--pass);
+}
+
+.toast[data-tone='error'] {
+  border-left-color: var(--fail);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+/* ---- "Show test IDs" overlay ---- */
+
+.xray-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1000;
+  pointer-events: none;
+}
+
+.xray-box {
+  position: absolute;
+  outline: 1.5px dashed var(--inspector);
+  background: var(--inspector-fill);
+}
+
+.xray-label {
+  --mono: 1;
+  position: absolute;
+  bottom: 100%;
+  left: -1px;
+  padding: 0 0.3rem;
+  border-radius: var(--radius-s) var(--radius-s) 0 0;
+  background: var(--inspector);
+  color: var(--inspector-ink);
+  font-size: 0.7rem;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.xray-box-flip .xray-label {
+  top: 100%;
+  bottom: auto;
+  border-radius: 0 0 var(--radius-s) var(--radius-s);
+}
+
+/* ---- Small screens ---- */
+
+@media (max-width: 52rem) {
+  .hero,
+  .group {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hero {
+    gap: var(--space-6);
+  }
+
+  .site-switches {
+    margin-left: 0;
+  }
+}
