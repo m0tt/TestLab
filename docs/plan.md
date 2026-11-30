@@ -1,0 +1,201 @@
+# TestLab — a practice site for test automation
+
+> **How to track progress:** each module has a checkbox. When a module is fully built and its "Done when" checks pass, change its `[ ]` to `[x]`, both in the module heading and in the Progress table. Sub-items are ticked one by one as they are finished.
+> This file lives at `docs/plan.md` in the project.
+
+## Context
+You want one self-hosted site for practising UI automation (Playwright, Selenium) and API testing (Postman). The site should cover every common HTML/JS/CSS pattern, including the awkward ones. It also needs a documented REST API with realistic auth, validation and errors. The project folder `/home/msnd/Workspace/TestLab_AI_ver2` starts empty. Python 3 and Docker are installed; Node.js is not.
+
+Choices made: **Node + Express + TypeScript** backend, **vanilla HTML/CSS/JS** frontend, **SQLite** with a reset endpoint. **No test code is written**: you write all Playwright, Selenium and Postman tests yourself.
+
+---
+
+## Progress
+
+| # | Module | Status |
+|---|---|---|
+| M0 | Project setup | [x] |
+| M1 | Database & seed data | [x] |
+| M2 | Authentication | [ ] |
+| M3 | Core API: users, products, orders | [ ] |
+| M4 | Files API | [ ] |
+| M5 | Testing-helper API | [ ] |
+| M6 | API documentation (OpenAPI + Swagger UI) | [ ] |
+| M7 | Frontend foundation (layout, styles, home page, Hard mode) | [ ] |
+| M8 | Pages: Login & Forms | [ ] |
+| M9 | Pages: Buttons, Drag & drop, Mouse & keyboard | [ ] |
+| M10 | Pages: Tables, Dynamic content / waits | [ ] |
+| M11 | Pages: Alerts & dialogs, Frames & windows, Shadow DOM | [ ] |
+| M12 | Pages: Upload & download, Widgets | [ ] |
+| M13 | Page: Mini shop (end-to-end flow) | [ ] |
+| M14 | Pages: Storage & cookies, Network & realtime (+ WebSocket/SSE server) | [ ] |
+| M15 | Pages: Accessibility & visual, Broken things | [ ] |
+| M16 | Docker & README | [ ] |
+
+---
+
+## Tech stack
+
+| Layer | Choice | Why |
+|---|---|---|
+| Runtime | Node.js 24 LTS (installed via `nvm`), plus a Docker image | Current LTS; same language your Playwright tests will use |
+| Server | Express 5 + TypeScript; `tsx` in dev, `tsc` for build | Simple, well known, handles async errors natively |
+| Validation | `zod` | Clear 400/422 error bodies to assert on |
+| DB | SQLite via `better-sqlite3` | No setup; `POST /api/reset` restores a known state |
+| Auth | `express-session` (UI cookie), `jsonwebtoken` (Bearer), API key header, Basic auth; `bcryptjs` for passwords | Covers the auth types testers usually meet |
+| Other server libs | `multer` (uploads), `pdfkit` (PDF download), `fast-xml-parser` (XML endpoint), `express-rate-limit` (429s), `ws` (WebSocket), `cors`, `dotenv` | |
+| API docs | `openapi.yaml` + `swagger-ui-express` at `/api-docs` | Can be imported straight into Postman |
+| Frontend | Plain HTML5, CSS custom properties, ES modules, no build step, no external CDNs | Predictable DOM for learning locators; works offline |
+| Quality | ESLint + Prettier | |
+
+**Tools used during the build**
+- The `frontend-design` skill is loaded at the start of M7 to set the site's visual style.
+- Only two Markdown files are created: `docs/plan.md` (this plan) and `README.md`.
+
+## Project structure
+```
+TestLab_AI_ver2/
+├─ package.json            # scripts: dev, build, start, seed, lint
+├─ tsconfig.json, .eslintrc, .prettierrc, .env.example
+├─ Dockerfile, docker-compose.yml
+├─ docs/plan.md
+├─ server/
+│  ├─ index.ts             # app bootstrap, static serving, WS/SSE
+│  ├─ config.ts            # PORT, SESSION_SECRET, JWT_SECRET, API_KEY from .env
+│  ├─ db.ts, seed.ts
+│  ├─ middleware/          # auth, errors, requestId, delay, rateLimit
+│  ├─ routes/              # auth, users, products, orders, files, testing
+│  └─ openapi.yaml
+├─ public/
+│  ├─ index.html           # home page and catalogue of all pages
+│  ├─ css/                 # base.css, components.css
+│  ├─ js/                  # shared (nav, hardmode, api client) + one module per page
+│  ├─ img/                 # local SVG product images
+│  └─ pages/*.html
+└─ README.md
+```
+
+## Rules that apply to every page
+- Every interactive element has a stable `data-testid`.
+- **Hard mode** (`?hard=1`, or the toggle in the header) removes `data-testid` attributes and randomises `id` and `class` values, so you can practise role, text and XPath locators.
+- Each page has a heading, a short description of what it's for, and a link back to the home page.
+
+---
+
+## M0 — Project setup  [x]
+- [x] Install Node 24 LTS with `nvm`
+- [x] `package.json` with scripts, TypeScript, ESLint, Prettier, `.env.example`, `.gitignore`
+- [x] Express skeleton: static serving of `public/`, `GET /api/health`, request-ID middleware, JSON error handler `{ error: { code, message, details[] } }`, CORS
+
+**Done when:** `npm run dev` starts on port 3000, `curl localhost:3000/api/health` returns 200, and `npm run lint` is clean.
+
+## M1 — Database & seed data  [x]
+- [x] Schema: users, products, orders, order_items, files, refresh_tokens
+- [x] Seed: `admin@testlab.dev / Admin123!` (admin), `user@testlab.dev / User123!`, `locked@testlab.dev` (locked), 9 more regular users (password `User123!`), 50 products across 5 categories (7 out of stock), 20 orders (`user@testlab.dev` owns 6). Fully deterministic: same IDs and values on every reset
+- [x] `POST /api/reset` and `npm run seed`
+
+**Done when:** reset brings back exactly the seeded rows, even after changes.
+
+## M2 — Authentication  [ ]
+- [ ] `POST /api/auth/register`, `/login` (JWT + refresh token), `/refresh`, `/logout`, `GET /api/auth/me`
+- [ ] Cookie session for the UI, with a protected `/pages/dashboard.html`
+- [ ] Account locks after 3 failed logins; "remember me" sets a longer cookie
+- [ ] `X-API-Key` on `/api/admin/*`; Basic auth on `GET /api/basic-auth`
+- [ ] Roles: admin vs user (403 when not allowed)
+
+**Done when:** each auth type returns 401 without credentials and 200 with them, and the locked account is refused.
+
+## M3 — Core API: users, products, orders  [ ]
+- [ ] `users`: list (`page`, `limit`, `sort`, `q`), get, POST, PUT, PATCH, DELETE (admin only)
+- [ ] `products`: CRUD + filters (`category`, `minPrice`, `maxPrice`, `inStock`), ETag / `If-None-Match` → 304
+- [ ] `orders`: create, list own, get, cancel. Status flow pending → paid → shipped; an invalid change returns 409
+- [ ] zod validation on every body and query (400/422 with field details)
+
+**Done when:** every endpoint answers with the right status codes for success, validation errors, not found (404) and forbidden (403).
+
+## M4 — Files API  [ ]
+- [ ] `POST /api/files` (multipart, type and size limits → 413/415), `GET /api/files/:id` (download), `DELETE /api/files/:id`
+- [ ] Generated downloads: `/api/download/report.csv`, `.pdf`, `.txt`
+
+**Done when:** an upload followed by a download returns the identical file, and an oversize file returns 413.
+
+## M5 — Testing-helper API  [ ]
+- [ ] `GET /api/status/:code`, `GET /api/delay/:ms`, `GET /api/flaky` (fails about 50% of the time)
+- [ ] `GET|POST /api/echo`, `GET /api/headers`, `GET /api/cookies`, `GET /api/redirect/:n`
+- [ ] `GET /api/rate-limited` (429 + `Retry-After`)
+- [ ] `POST /api/xml` (XML in and out), `GET /api/schema/users` (JSON Schema)
+
+**Done when:** each helper behaves as described when called with curl.
+
+## M6 — API documentation  [ ]
+- [ ] `server/openapi.yaml` covering M2–M5, with examples and security schemes
+- [ ] Swagger UI at `/api-docs`; raw spec at `/api-docs/openapi.yaml`
+
+**Done when:** "Try it out" works in Swagger UI, and Postman imports the spec without errors.
+
+## M7 — Frontend foundation  [ ]
+- [ ] Load the `frontend-design` skill and set the visual direction (colours, type, spacing)
+- [ ] `base.css`, `components.css`, light and dark themes
+- [ ] Shared header and nav, footer, `api.js` fetch helper, `hardmode.js`
+- [ ] Home page: a card for each page with a short description
+
+**Done when:** the home page lists all 17 pages, and Hard mode visibly strips test IDs.
+
+## M8 — Pages: Login & Forms  [ ]
+- [ ] **1. Login / Register / Forgot password**: good and bad credentials, validation messages, lockout, remember me, logout, Dashboard
+- [ ] **2. Forms**: every native input type (text, email, password with show/hide, number, tel, url, search, date, time, datetime-local, month, week, color, range, textarea with counter, select single and multi, optgroup, datalist, checkbox incl. indeterminate, radio, readonly, disabled, pattern, fieldset); submit shows the sent JSON
+
+## M9 — Pages: Buttons, Drag & drop, Mouse & keyboard  [ ]
+- [ ] **3. Buttons & clicks**: double-click, right-click menu, click-and-hold, a button enabled after a delay, a button that dodges the mouse, a hidden-then-shown button, a button covered by an overlay
+- [ ] **9. Drag & drop**: move items between lists, reorder a list, a slider, a resizable box
+- [ ] **10. Mouse & keyboard**: hover menus, tooltips, a key logger (key and code), shortcuts, focus and blur, copy/paste
+
+## M10 — Pages: Tables, Dynamic content / waits  [ ]
+- [ ] **4. Tables**: static, sortable, filterable, paged, editable cells, row checkboxes with "select all", nested header, API-loaded with a spinner
+- [ ] **5. Dynamic content / waits**: element appears after a random 1–5 s delay, element disappears, text changes, spinner then result, infinite scroll, lazy images, "load more", progress bar
+
+## M11 — Pages: Alerts & dialogs, Frames & windows, Shadow DOM  [ ]
+- [ ] **6. Alerts & dialogs**: alert, confirm, prompt, native `<dialog>`, custom modal, auto-dismissing toasts, `beforeunload`
+- [ ] **7. Frames & windows**: iframe, nested iframes, srcdoc iframe, new-tab link, `window.open` popup
+- [ ] **8. Shadow DOM**: open and closed shadow roots, the `<tl-rating>` custom element, slots
+
+## M12 — Pages: Upload & download, Widgets  [ ]
+- [ ] **11. Upload & download**: single and multiple upload, drag-drop zone with progress, type and size errors, CSV, PDF and TXT downloads
+- [ ] **12. Widgets**: tabs, accordion, carousel, custom date picker, autocomplete (API, debounced), multi-step wizard, star rating, toggles, breadcrumbs, tree view
+
+## M13 — Page: Mini shop  [ ]
+- [ ] **13. Mini shop**: product list with search and filters → product detail → cart (localStorage) → checkout form with validation → order confirmation → order history (requires login)
+
+**Done when:** an order placed in the UI shows up in `GET /api/orders`.
+
+## M14 — Pages: Storage & cookies, Network & realtime  [ ]
+- [ ] WebSocket server (`/ws/chat`) and SSE stream (`/api/stream/ticker`)
+- [ ] **14. Storage & cookies**: set and clear localStorage, sessionStorage, cookies and IndexedDB, with a live viewer
+- [ ] **15. Network & realtime**: buttons that call the slow, failing and flaky endpoints; live chat; live ticker; geolocation and clipboard permission prompts
+
+## M15 — Pages: Accessibility & visual, Broken things  [ ]
+- [ ] **16. Accessibility & visual**: correct ARIA and live regions, a section with deliberate a11y bugs, a mobile menu below 768px, dark-mode toggle, a stable page for screenshot comparison
+- [ ] **17. Broken things**: broken images, 404/500 links, console errors, an uncaught JS exception, a slow-loading page
+
+## M16 — Docker & README  [ ]
+- [ ] `Dockerfile` (multi-stage, Node 24 slim) and `docker-compose.yml` (port 3000, a volume for the SQLite file)
+- [ ] `README.md`: how to run locally and in Docker, seed accounts, the page list, the endpoint list, a link to `/api-docs`
+
+**Done when:** `docker compose up` serves the full app on port 3000.
+
+---
+
+## Done when (each UI page module, M8–M15)
+- The page loads with no console errors, except page 17 where they're intentional.
+- Every interactive element has a `data-testid`, and Hard mode works.
+- The page works in Chrome and Firefox.
+
+## Final verification
+- `npm run dev` → open `http://localhost:3000`, then click through all 17 pages
+- `curl -X POST localhost:3000/api/reset`, then confirm the seeded data is back
+- Import `/api-docs/openapi.yaml` into Postman and run a few requests against localhost
+- `docker compose up` gives the same result
+
+## Later (out of scope for now)
+- Small GraphQL endpoint
+- Built-in example test suites
