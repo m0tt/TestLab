@@ -4,7 +4,7 @@
 > This file lives at `docs/plan.md` in the project.
 
 ## Context
-You want one self-hosted site for practising UI automation (Playwright, Selenium) and API testing (Postman). The site should cover every common HTML/JS/CSS pattern, including the awkward ones. It also needs a documented REST API with realistic auth, validation and errors. The project folder `/home/msnd/Workspace/TestLab_AI_ver2` starts empty. Python 3 and Docker are installed; Node.js is not.
+You want one self-hosted site for practising UI automation (Playwright, Selenium) and API testing (Postman). The site should cover every common HTML/JS/CSS pattern, including the awkward ones. It also needs a documented REST API with realistic auth, validation and errors. The project lives in `/home/msnd/Workspace/TestLab_AI_ver2` (GitHub: `m0tt/TestLab`). Node 24 is installed via `nvm` (M0); Python 3 and Docker are also available.
 
 Choices made: **Node + Express + TypeScript** backend, **vanilla HTML/CSS/JS** frontend, **SQLite** with a reset endpoint. **No test code is written**: you write all Playwright, Selenium and Postman tests yourself.
 
@@ -55,24 +55,28 @@ Choices made: **Node + Express + TypeScript** backend, **vanilla HTML/CSS/JS** f
 ## Project structure
 ```
 TestLab_AI_ver2/
-├─ package.json            # scripts: dev, build, start, seed, lint
-├─ tsconfig.json, .eslintrc, .prettierrc, .env.example
-├─ Dockerfile, docker-compose.yml
-├─ docs/plan.md
+├─ package.json            # scripts: dev, build, start, seed, lint, format, typecheck
+├─ tsconfig.json, eslint.config.js, .prettierrc, .env.example
+├─ Dockerfile, docker-compose.yml          (M16)
+├─ CLAUDE.md, docs/plan.md
 ├─ server/
-│  ├─ index.ts             # app bootstrap, static serving, WS/SSE
-│  ├─ config.ts            # PORT, SESSION_SECRET, JWT_SECRET, API_KEY from .env
-│  ├─ db.ts, seed.ts
-│  ├─ middleware/          # auth, errors, requestId, delay, rateLimit
-│  ├─ routes/              # auth, users, products, orders, files, testing
-│  └─ openapi.yaml
+│  ├─ index.ts             # bootstrap: open DB, seed if empty, listen (WS/SSE in M14)
+│  ├─ app.ts               # createApp(db): middleware, routers, static serving
+│  ├─ config.ts            # PORT, DB_FILE, secrets, API_KEY, token lifetimes from .env
+│  ├─ db.ts, seed.ts, seed-cli.ts
+│  ├─ auth.ts              # credential checks + lockout, JWT, refresh tokens
+│  ├─ validation.ts        # zod parse() helper and shared field rules
+│  ├─ listing.ts           # pagination, sorting and search helpers for list endpoints
+│  ├─ middleware/          # auth, errors, requestId (delay, rateLimit in M5)
+│  ├─ routes/              # health, testing, auth, admin, users, products, orders (files in M4)
+│  └─ openapi.yaml         (M6)
 ├─ public/
 │  ├─ index.html           # home page and catalogue of all pages
-│  ├─ css/                 # base.css, components.css
-│  ├─ js/                  # shared (nav, hardmode, api client) + one module per page
+│  ├─ css/                 # base.css, components.css (M7)
+│  ├─ js/                  # shared (nav, hardmode, api client) + one module per page (M7)
 │  ├─ img/                 # local SVG product images
-│  └─ pages/*.html
-└─ README.md
+│  └─ pages/*.html         # dashboard.html is an M2 placeholder until M8
+└─ README.md               (M16)
 ```
 
 ## Rules that apply to every page
@@ -104,6 +108,13 @@ TestLab_AI_ver2/
 - [x] Roles: admin vs user (403 when not allowed)
 - [x] zod validation brought forward from M3 for the auth bodies (`server/validation.ts`, reused by M3)
 
+**Decisions made while building:**
+- `POST /api/auth/login` returns the JWT (15 min) and refresh token (7 days, rotated on every refresh) and also sets the `testlab.sid` session cookie. `/me` accepts either.
+- Wrong password and unknown email both give `401 INVALID_CREDENTIALS`. The failure that locks an account and every later attempt give `423 ACCOUNT_LOCKED`. Basic auth shares the same counter. Only `POST /api/reset` or an admin `PATCH /api/users/:id {"isLocked":false}` unlocks.
+- "Remember me" gives a 30-day cookie; without it the cookie ends with the browser session. Sessions are in memory.
+- `GET /api/auth/admin` demonstrates the 403; `GET /api/admin/stats` is the API-key endpoint.
+- `/pages/dashboard.html` redirects to `/pages/login.html?next=…` when logged out; it is a minimal placeholder until M8.
+
 **Done when:** each auth type returns 401 without credentials and 200 with them, and the locked account is refused.
 
 ## M3 — Core API: users, products, orders  [x]
@@ -111,6 +122,12 @@ TestLab_AI_ver2/
 - [x] `products`: CRUD + filters (`category`, `minPrice`, `maxPrice`, `inStock`), ETag / `If-None-Match` → 304
 - [x] `orders`: create, list own, get, cancel. Status flow pending → paid → shipped; an invalid change returns 409. Status changes via `PATCH /api/orders/:id/status` (shipping is admin only); `POST /api/orders/:id/cancel` restores stock
 - [x] zod validation on every body and query (400/422 with field details)
+
+**Decisions made while building:**
+- Lists return `{ data, pagination: { page, limit, total, totalPages } }` and `X-Total-Count`. `limit` defaults to 10 (max 100); `sort=field` or `sort=-field` from an allowed list.
+- 400 means a malformed request (missing fields, wrong types, unknown sort, non-numeric `:id`). 422 means a well-formed request that breaks a business rule (`minPrice > maxPrice`, not enough stock, unknown product in an order).
+- Product reads are public; writes are admin only. A product used in any order cannot be deleted (409). Express's built-in weak ETag covers every JSON GET.
+- Users see only their own orders (someone else's gives 403); admins see all. Paying is for the owner or an admin, shipping for an admin only.
 
 **Done when:** every endpoint answers with the right status codes for success, validation errors, not found (404) and forbidden (403).
 
@@ -143,7 +160,7 @@ TestLab_AI_ver2/
 **Done when:** the home page lists all 17 pages, and Hard mode visibly strips test IDs.
 
 ## M8 — Pages: Login & Forms  [ ]
-- [ ] **1. Login / Register / Forgot password**: good and bad credentials, validation messages, lockout, remember me, logout, Dashboard
+- [ ] **1. Login / Register / Forgot password**: good and bad credentials, validation messages, lockout, remember me, logout, Dashboard. The login page lives at `/pages/login.html` and honours `?next=` (the dashboard guard redirects there); replace the M2 placeholder `dashboard.html`
 - [ ] **2. Forms**: every native input type (text, email, password with show/hide, number, tel, url, search, date, time, datetime-local, month, week, color, range, textarea with counter, select single and multi, optgroup, datalist, checkbox incl. indeterminate, radio, readonly, disabled, pattern, fieldset); submit shows the sent JSON
 
 ## M9 — Pages: Buttons, Drag & drop, Mouse & keyboard  [ ]

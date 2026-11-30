@@ -23,20 +23,21 @@ npm run format     # prettier --write
 npm run typecheck
 ```
 
-Before calling a module done, run `npm run lint && npm run typecheck && npm run build`, then exercise the new endpoints/pages against the running server (curl or a browser). For throwaway checks, run with `DB_FILE=<scratch path>` and a non-default `PORT` so the dev DB is untouched. The server seeds itself on start (bcrypt is slow), so wait for `/api/health` before sending requests.
+Before calling a module done, run `npm run lint && npm run typecheck && npm run build`, then exercise the new endpoints/pages against the running server (curl or a browser). For throwaway checks, run with `DB_FILE=<scratch path>` and a non-default `PORT` so the dev DB is untouched. The server seeds itself on start (bcrypt is slow), so wait for `/api/health` before sending requests. The user may have `npm run dev` running on port 3000; don't kill it. To stop a scratch server, match `pkill -f '^node dist/index'` (a bare `pkill -f "node dist/index.js"` also kills the calling shell).
 
 ## Architecture
 
 - `server/index.ts`: entry point; opens the DB, seeds if empty, starts listening.
 - `server/app.ts`: `createApp(db)` builds the Express app. Mount new routers here under `/api`, **before** `apiNotFound`.
-- `server/config.ts`: all env-driven settings (`PORT`, `DB_FILE`, secrets, `API_KEY`). Read config from here, never from `process.env` directly.
+- `server/config.ts`: all env-driven settings (`PORT`, `DB_FILE`, secrets, `API_KEY`, token lifetimes, `maxFailedLogins`). Read config from here, never from `process.env` directly; add new settings to `.env.example` too.
 - `server/db.ts`: schema (`CREATE TABLE IF NOT EXISTS`) and `TABLES` delete order. There are no migrations: change the schema here and run `npm run seed`. A new table must also be added to `TABLES`.
-- `server/seed.ts`: deterministic seed data and `resetDatabase()`.
-- `server/listing.ts`: list-endpoint helpers (`listQuery`, `orderBy`, `sendPage`, `searchQuery`, `booleanQuery`, `likePattern`). Lists return `{ data, pagination }` plus `X-Total-Count`.
-- `server/routes/*.ts`: one router per area. Routers that need the DB are factories: `createXRouter(db)`.
-- `server/auth.ts`: credential checks with lockout, JWT and refresh-token helpers, `toPublicUser`.
+- `server/seed.ts`: deterministic seed data and `resetDatabase()`; `seed-cli.ts` backs `npm run seed`.
+- `server/auth.ts`: `verifyCredentials` (lockout rules), JWT and refresh-token helpers, `UserRow`, `toPublicUser`, `findUserById/ByEmail`.
+- `server/validation.ts`: `parse(schema, data)`, `parseId(req.params)`, `nonEmpty(schema)` for PATCH, shared field rules, `toCents`/`toPrice`.
+- `server/listing.ts`: list-endpoint helpers (`listQuery`, `orderBy`, `sendPage`, `searchQuery`, `booleanQuery`, `likePattern`).
+- `server/routes/*.ts`: one router per area (`health`, `testing`, `auth`, `admin`, `users`, `products`, `orders`). Routers that need the DB are factories: `createXRouter(db)`.
 - `server/middleware/`: `requestId`, `errors` (`ApiError`, `apiNotFound`, `errorHandler`), `auth` (`sessionMiddleware`, `requireAuth(db)`, `requireRole(...)`, `requireApiKey`, `requirePageSession(db)`). Rate limiting and delays go here as they arrive.
-- `public/`: static frontend served as-is. Vanilla HTML/CSS/ES modules, no build step.
+- `public/`: static frontend served as-is. Vanilla HTML/CSS/ES modules, no build step. `pages/dashboard.html` is an M2 placeholder; protected pages get a `requirePageSession` guard in `app.ts` before `express.static`, which redirects to `/pages/login.html?next=…`.
 
 ## Conventions
 
@@ -44,7 +45,10 @@ Before calling a module done, run `npm run lint && npm run typecheck && npm run 
 
 - Errors are always `{ error: { code, message, details[] } }`. Throw `new ApiError(status, 'UPPER_SNAKE_CODE', message, details)`; Express 5 forwards async throws, so no try/catch is needed in routes.
 - Validate every body and query with `zod` via `parse(schema, data)` from `server/validation.ts`; it maps issues to `details: [{ field, message }]`. Shared field rules (`emailField`, `passwordField`, `priceField`, ...) live there too.
-- 400 = malformed request (shape, types, unknown sort, bad `:id`); 422 = well-formed but breaks a business rule (stock, price range). Another user's resource is 403, a missing one 404.
+- 400 = malformed request (shape, types, unknown sort, bad `:id`); 422 = well-formed but breaks a business rule (stock, price range). Another user's resource is 403, a missing one 404, a duplicate or invalid state change 409, a locked account 423.
+- Protect routes with `requireAuth(db)` (Bearer token or session cookie; reloads the user from the DB) and `requireRole('admin')` after it. `/api/admin/*` uses `requireApiKey` instead.
+- List endpoints use the `listing.ts` helpers and return `{ data, pagination: { page, limit, total, totalPages } }` plus `X-Total-Count`. Unknown body/query fields are ignored, not rejected.
+- Create endpoints answer 201 with a `Location` header; deletes answer 204.
 - Express adds a weak ETag to every JSON GET and answers `If-None-Match` with 304; don't hand-roll ETags.
 - Prices are stored as integer `*_cents` columns and returned as decimal numbers (`price: 49.99`). JSON fields are camelCase; DB columns are snake_case.
 - Timestamps are ISO-8601 UTC strings.
