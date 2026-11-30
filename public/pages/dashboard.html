@@ -3,36 +3,88 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/fonts/recursive-latin-full.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <script src="/js/theme-init.js"></script>
     <title>Dashboard · TestLab</title>
+    <script type="module" src="/js/pages/dashboard.js"></script>
   </head>
   <body>
-    <!-- Placeholder from M2: proves the session guard works. The styled page arrives in M7/M8. -->
-    <main>
-      <h1 data-testid="page-title">Dashboard</h1>
-      <p>
-        This page needs a logged-in session. Without one, the server redirects you to the login
-        page.
-      </p>
-      <p data-testid="dashboard-welcome" data-hook="welcome">Loading…</p>
-      <button type="button" data-testid="logout-button" data-hook="logout">Log out</button>
-      <p><a href="/" data-testid="home-link">Back to home</a></p>
+    <div data-slot="header"></div>
+    <main class="wrap">
+      <div class="page-intro">
+        <h1 data-testid="page-title" data-hook="title">Dashboard</h1>
+        <p class="lede">
+          The page you reach after logging in. It needs a session: without one, the server redirects
+          you to the login page and brings you back here afterwards.
+        </p>
+        <div class="tricks" data-testid="page-tricks">
+          <p>
+            <strong>Tricks on this page:</strong> the redirect happens on the server, before any of
+            the page loads. Your details and orders load from the API after the page appears, so
+            wait for them. The Admin section is shown only to admins. If the session ends while you
+            are here (another tab logs out, or the data is reset), the next action sends you back to
+            log in.
+          </p>
+        </div>
+      </div>
+
+      <div class="dashboard">
+        <section class="panel" aria-labelledby="account-heading">
+          <h2 id="account-heading">Your account</h2>
+          <dl class="details" data-testid="dashboard-account" data-hook="account" aria-busy="true">
+            <dt>Name</dt>
+            <dd data-testid="dashboard-name" data-hook="name">Loading…</dd>
+            <dt>Email</dt>
+            <dd data-testid="dashboard-email" data-hook="email">Loading…</dd>
+            <dt>Role</dt>
+            <dd data-testid="dashboard-role" data-hook="role">Loading…</dd>
+            <dt>Member since</dt>
+            <dd data-testid="dashboard-member-since" data-hook="since">Loading…</dd>
+          </dl>
+          <div class="form-actions">
+            <button
+              type="button"
+              class="btn btn-quiet"
+              data-testid="dashboard-logout"
+              data-hook="logout"
+            >
+              Log out
+            </button>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="orders-heading">
+          <h2 id="orders-heading">Recent orders</h2>
+          <div data-testid="dashboard-orders" data-hook="orders" aria-busy="true">
+            <p>Loading your orders…</p>
+          </div>
+        </section>
+
+        <section
+          class="panel"
+          aria-labelledby="admin-heading"
+          data-testid="dashboard-admin"
+          data-hook="admin"
+          hidden
+        >
+          <h2 id="admin-heading">Admin</h2>
+          <p data-testid="dashboard-admin-summary" data-hook="admin-summary">Loading…</p>
+          <p>
+            Manage users, products and orders through the API;
+            <a href="/api-docs">the API docs</a> list every endpoint.
+          </p>
+        </section>
+      </div>
     </main>
-    <script type="module">
-      const welcome = document.querySelector('[data-hook="welcome"]');
-      const logout = document.querySelector('[data-hook="logout"]');
-
-      const res = await fetch('/api/auth/me', { credentials: 'same-origin' });
-      if (res.ok) {
-        const { user } = await res.json();
-        welcome.textContent = `Logged in as ${user.firstName} ${user.lastName} (${user.email}, ${user.role})`;
-      } else {
-        welcome.textContent = 'Your session has ended.';
-      }
-
-      logout.addEventListener('click', async () => {
-        await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
-        location.assign('/pages/login.html');
-      });
-    </script>
+    <div data-slot="footer"></div>
   </body>
 </html>

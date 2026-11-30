@@ -13,14 +13,14 @@ export const GROUPS = [
         title: 'Login and accounts',
         description: 'Log in, register, reset a password and reach a protected dashboard.',
         practise: 'good and bad credentials, validation messages, lockout, remember me',
-        built: false,
+        built: true,
       },
       {
         slug: 'forms',
         title: 'Forms',
         description: 'Every native input type in one form; submitting shows the JSON it sent.',
         practise: 'dates, ranges, selects, checkboxes, radios, disabled and read-only fields',
-        built: false,
+        built: true,
       },
       {
         slug: 'buttons',

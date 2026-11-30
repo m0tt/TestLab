@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/fonts/recursive-latin-full.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <script src="/js/theme-init.js"></script>
+    <title>Forms · TestLab</title>
+    <script type="module" src="/js/pages/forms.js"></script>
+  </head>
+  <body>
+    <div data-slot="header"></div>
+    <main class="wrap">
+      <div class="page-intro">
+        <h1 data-testid="page-title">Forms</h1>
+        <p class="lede">
+          Every native input type in one form. Fill it in, press Send form, and the JSON the server
+          received appears next to it.
+        </p>
+        <div class="tricks" data-testid="page-tricks">
+          <p>
+            <strong>Tricks on this page:</strong> this form uses the browser's own validation, so
+            errors appear as browser bubbles, not as text on the page; read them with
+            <code>validationMessage</code> or check <code>:invalid</code>. Disabled fields are left
+            out of the sent data, as browsers do; read-only fields are sent. “All topics” becomes
+            indeterminate when only some topics are ticked, which is a DOM property, not an
+            attribute. Date, time and colour inputs take values in a fixed format
+            (<code>2026-05-31</code>, <code>14:30</code>, <code>#2b6cdf</code>) whatever the browser
+            shows. The form is sent to <code>POST /api/echo</code>.
+          </p>
+        </div>
+      </div>
+
+      <div class="split forms-layout">
+        <form class="form" data-testid="forms-form" data-hook="form">
+          <fieldset>
+            <legend>Text</legend>
+            <div class="field-row">
+              <div class="field">
+                <label for="f-full-name">Full name</label>
+                <input
+                  id="f-full-name"
+                  name="fullName"
+                  type="text"
+                  required
+                  autocomplete="name"
+                  data-testid="forms-full-name"
+                />
+              </div>
+              <div class="field">
+                <label for="f-email">Email</label>
+                <input
+                  id="f-email"
+                  name="email"
+                  type="email"
+                  required
+                  autocomplete="email"
+                  data-testid="forms-email"
+                />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="f-password">Password</label>
+              <div class="password-field">
+                <input
+                  id="f-password"
+                  name="password"
+                  type="password"
+                  minlength="8"
+                  autocomplete="new-password"
+                  aria-describedby="f-password-hint"
+                  data-testid="forms-password"
+                  data-hook="password"
+                />
+                <button
+                  type="button"
+                  class="password-toggle"
+                  aria-pressed="false"
+                  aria-controls="f-password"
+                  data-testid="forms-password-toggle"
+                  data-hook="password-toggle"
+                >
+                  <span data-label>Show</span><span class="visually-hidden"> password</span>
+                </button>
+              </div>
+              <p class="field-hint" id="f-password-hint">At least 8 characters.</p>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="f-username">Username</label>
+                <input
+                  id="f-username"
+                  name="username"
+                  type="text"
+                  pattern="[a-z0-9_]{3,16}"
+                  title="3 to 16 lower-case letters, digits or underscores"
+                  aria-describedby="f-username-hint"
+                  data-testid="forms-username"
+                />
+                <p class="field-hint" id="f-username-hint">
+                  3–16 lower-case letters, digits or underscores.
+                </p>
+              </div>
+              <div class="field">
+                <label for="f-phone">Phone</label>
+                <input
+                  id="f-phone"
+                  name="phone"
+                  type="tel"
+                  pattern="\+?[0-9 ]{7,15}"
+                  autocomplete="tel"
+                  aria-describedby="f-phone-hint"
+                  data-testid="forms-phone"
+                />
+                <p class="field-hint" id="f-phone-hint">
+                  Digits and spaces, optionally starting with +.
+                </p>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="f-website">Website</label>
+                <input
+                  id="f-website"
+                  name="website"
+                  type="url"
+                  placeholder="https://example.com"
+                  data-testid="forms-website"
+                />
+              </div>
+              <div class="field">
+                <label for="f-search">Search</label>
+                <input id="f-search" name="search" type="search" data-testid="forms-search" />
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="f-member-id">Member ID</label>
+                <input
+                  id="f-member-id"
+                  name="memberId"
+                  type="text"
+                  value="TL-000123"
+                  readonly
+                  aria-describedby="f-member-id-hint"
+                  data-testid="forms-member-id"
+                />
+                <p class="field-hint" id="f-member-id-hint">
+                  Read-only: you can select it but not change it.
+                </p>
+              </div>
+              <div class="field">
+                <label for="f-referral">Referral code</label>
+                <input
+                  id="f-referral"
+                  name="referralCode"
+                  type="text"
+                  value="FRIEND-2026"
+                  disabled
+                  aria-describedby="f-referral-hint"
+                  data-testid="forms-referral"
+                />
+                <p class="field-hint" id="f-referral-hint">Disabled: not sent with the form.</p>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Numbers</legend>
+            <div class="field-row">
+              <div class="field">
+                <label for="f-quantity">Quantity</label>
+                <input
+                  id="f-quantity"
+                  name="quantity"
+                  type="number"
+                  min="1"
+                  max="10"
+                  step="1"
+                  value="1"
+                  aria-describedby="f-quantity-hint"
+                  data-testid="forms-quantity"
+                />
+                <p class="field-hint" id="f-quantity-hint">Whole number from 1 to 10.</p>
+              </div>
+              <div class="field">
+                <label for="f-colour">Favourite colour</label>
+                <input
+                  id="f-colour"
+                  name="colour"
+                  type="color"
+                  value="#2b6cdf"
+                  data-testid="forms-colour"
+                />
+              </div>
+            </div>
+            <div class="field">
+              <label for="f-volume">Volume</label>
+              <div class="range-row">
+                <input
+                  id="f-volume"
+                  name="volume"
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="5"
+                  value="50"
+                  data-testid="forms-volume"
+                  data-hook="volume"
+                />
+                <output for="f-volume" data-testid="forms-volume-value" data-hook="volume-value"
+                  >50</output
+                >
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Dates and times</legend>
+            <div class="field-row">
+              <div class="field">
+                <label for="f-date">Start date</label>
+                <input
+                  id="f-date"
+                  name="startDate"
+                  type="date"
+                  min="2026-01-01"
+                  max="2027-12-31"
+                  aria-describedby="f-date-hint"
+                  data-testid="forms-date"
+                />
+                <p class="field-hint" id="f-date-hint">In 2026 or 2027.</p>
+              </div>
+              <div class="field">
+                <label for="f-time">Meeting time</label>
+                <input
+                  id="f-time"
+                  name="meetingTime"
+                  type="time"
+                  min="09:00"
+                  max="17:00"
+                  aria-describedby="f-time-hint"
+                  data-testid="forms-time"
+                />
+                <p class="field-hint" id="f-time-hint">Between 09:00 and 17:00.</p>
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="f-datetime">Appointment</label>
+                <input
+                  id="f-datetime"
+                  name="appointment"
+                  type="datetime-local"
+                  data-testid="forms-datetime"
+                />
+              </div>
+              <div class="field">
+                <label for="f-month">Card expiry month</label>
+                <input id="f-month" name="expiryMonth" type="month" data-testid="forms-month" />
+              </div>
+              <div class="field">
+                <label for="f-week">Holiday week</label>
+                <input id="f-week" name="holidayWeek" type="week" data-testid="forms-week" />
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Choices</legend>
+            <div class="field-row">
+              <div class="field">
+                <label for="f-country">Country</label>
+                <select id="f-country" name="country" required data-testid="forms-country">
+                  <option value="">Choose a country</option>
+                  <option value="pl">Poland</option>
+                  <option value="de">Germany</option>
+                  <option value="gb">United Kingdom</option>
+                  <option value="us">United States</option>
+                  <option value="jp">Japan</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="f-browser">Browser</label>
+                <select id="f-browser" name="browser" data-testid="forms-browser">
+                  <optgroup label="Chromium">
+                    <option value="chrome">Chrome</option>
+                    <option value="edge">Edge</option>
+                  </optgroup>
+                  <optgroup label="Gecko">
+                    <option value="firefox">Firefox</option>
+                  </optgroup>
+                  <optgroup label="WebKit">
+                    <option value="safari">Safari</option>
+                  </optgroup>
+                </select>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="f-languages">Languages you write tests in</label>
+                <select
+                  id="f-languages"
+                  name="languages"
+                  multiple
+                  aria-describedby="f-languages-hint"
+                  data-testid="forms-languages"
+                >
+                  <option value="typescript">TypeScript</option>
+                  <option value="javascript">JavaScript</option>
+                  <option value="python">Python</option>
+                  <option value="java">Java</option>
+                  <option value="csharp">C#</option>
+                </select>
+                <p class="field-hint" id="f-languages-hint">
+                  Hold Ctrl (or Cmd) to pick more than one.
+                </p>
+              </div>
+              <div class="field">
+                <label for="f-tool">Main test tool</label>
+                <input
+                  id="f-tool"
+                  name="tool"
+                  list="f-tool-options"
+                  aria-describedby="f-tool-hint"
+                  data-testid="forms-tool"
+                />
+                <datalist id="f-tool-options">
+                  <option value="Playwright"></option>
+                  <option value="Selenium"></option>
+                  <option value="Cypress"></option>
+                  <option value="WebdriverIO"></option>
+                  <option value="Puppeteer"></option>
+                </datalist>
+                <p class="field-hint" id="f-tool-hint">Pick a suggestion or type your own.</p>
+              </div>
+            </div>
+
+            <fieldset data-testid="forms-experience">
+              <legend>Experience</legend>
+              <ul class="check-list">
+                <li>
+                  <label class="check"
+                    ><input
+                      type="radio"
+                      name="experience"
+                      value="beginner"
+                      data-testid="forms-experience-beginner"
+                    />
+                    Beginner</label
+                  >
+                </li>
+                <li>
+                  <label class="check"
+                    ><input
+                      type="radio"
+                      name="experience"
+                      value="intermediate"
+                      checked
+                      data-testid="forms-experience-intermediate"
+                    />
+                    Intermediate</label
+                  >
+                </li>
+                <li>
+                  <label class="check"
+                    ><input
+                      type="radio"
+                      name="experience"
+                      value="expert"
+                      data-testid="forms-experience-expert"
+                    />
+                    Expert</label
+                  >
+                </li>
+              </ul>
+            </fieldset>
+
+            <fieldset data-testid="forms-topics">
+              <legend>Topics</legend>
+              <ul class="check-list">
+                <li>
+                  <label class="check"
+                    ><input type="checkbox" data-testid="forms-topics-all" data-hook="topics-all" />
+                    All topics</label
+                  >
+                  <ul class="check-list" data-hook="topics">
+                    <li>
+                      <label class="check"
+                        ><input
+                          type="checkbox"
+                          name="topics"
+                          value="locators"
+                          data-testid="forms-topic-locators"
+                        />
+                        Locators</label
+                      >
+                    </li>
+                    <li>
+                      <label class="check"
+                        ><input
+                          type="checkbox"
+                          name="topics"
+                          value="waits"
+                          data-testid="forms-topic-waits"
+                        />
+                        Waits</label
+                      >
+                    </li>
+                    <li>
+                      <label class="check"
+                        ><input
+                          type="checkbox"
+                          name="topics"
+                          value="api"
+                          data-testid="forms-topic-api"
+                        />
+                        API testing</label
+                      >
+                    </li>
+                    <li>
+                      <label class="check"
+                        ><input
+                          type="checkbox"
+                          name="topics"
+                          value="visual"
+                          data-testid="forms-topic-visual"
+                        />
+                        Visual testing</label
+                      >
+                    </li>
+                  </ul>
+                </li>
+              </ul>
+            </fieldset>
+
+            <label class="check">
+              <input type="checkbox" name="newsletter" data-testid="forms-newsletter" />
+              Send me the monthly newsletter
+            </label>
+          </fieldset>
+
+          <fieldset>
+            <legend>Long text</legend>
+            <div class="field">
+              <label for="f-bio">About you</label>
+              <textarea
+                id="f-bio"
+                name="bio"
+                maxlength="200"
+                aria-describedby="f-bio-counter"
+                data-testid="forms-bio"
+                data-hook="bio"
+              ></textarea>
+              <p
+                class="counter"
+                id="f-bio-counter"
+                aria-live="polite"
+                data-testid="forms-bio-counter"
+                data-hook="bio-counter"
+              >
+                0 / 200 characters
+              </p>
+            </div>
+          </fieldset>
+
+          <label class="check">
+            <input type="checkbox" name="agree" required data-testid="forms-agree" />
+            I agree that this data is only for practice.
+          </label>
+
+          <div class="form-actions">
+            <button type="submit" class="btn" data-testid="forms-submit" data-hook="submit">
+              Send form
+            </button>
+            <button type="reset" class="btn btn-quiet" data-testid="forms-reset">Clear form</button>
+          </div>
+        </form>
+
+        <aside class="panel sticky" aria-labelledby="result-heading">
+          <h2 id="result-heading">Sent data</h2>
+          <p data-testid="forms-status" data-hook="status" role="status">
+            Nothing sent yet. Fill in the form and press Send form.
+          </p>
+          <pre class="result" data-testid="forms-result" data-hook="result" hidden></pre>
+        </aside>
+      </div>
+    </main>
+    <div data-slot="footer"></div>
+  </body>
+</html>

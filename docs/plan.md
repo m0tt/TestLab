@@ -22,7 +22,7 @@ Choices made: **Node + Express + TypeScript** backend, **vanilla HTML/CSS/JS** f
 | M5 | Testing-helper API | [x] |
 | M6 | API documentation (OpenAPI + Swagger UI) | [x] |
 | M7 | Frontend foundation (layout, styles, home page, Hard mode) | [x] |
-| M8 | Pages: Login & Forms | [ ] |
+| M8 | Pages: Login & Forms | [x] |
 | M9 | Pages: Buttons, Drag & drop, Mouse & keyboard | [ ] |
 | M10 | Pages: Tables, Dynamic content / waits | [ ] |
 | M11 | Pages: Alerts & dialogs, Frames & windows, Shadow DOM | [ ] |
@@ -77,7 +77,7 @@ TestLab_AI_ver2/
 │  ├─ js/                  # app, layout, hardmode, xray, api, ui, catalogue; pages/<slug>.js per page
 │  ├─ fonts/               # Recursive variable font (OFL)
 │  ├─ img/                 # local SVG product images
-│  └─ pages/*.html         # dashboard.html is an M2 placeholder until M8
+│  └─ pages/*.html         # one file per page; login, register, forgot-password and dashboard form page 1
 └─ README.md               (M16)
 ```
 
@@ -195,9 +195,17 @@ TestLab_AI_ver2/
 
 **Done when:** the home page lists all 17 pages, and Hard mode visibly strips test IDs.
 
-## M8 — Pages: Login & Forms  [ ]
-- [ ] **1. Login / Register / Forgot password**: good and bad credentials, validation messages, lockout, remember me, logout, Dashboard. The login page lives at `/pages/login.html` and honours `?next=` (the dashboard guard redirects there); replace the M2 placeholder `dashboard.html`
-- [ ] **2. Forms**: every native input type (text, email, password with show/hide, number, tel, url, search, date, time, datetime-local, month, week, color, range, textarea with counter, select single and multi, optgroup, datalist, checkbox incl. indeterminate, radio, readonly, disabled, pattern, fieldset); submit shows the sent JSON
+## M8 — Pages: Login & Forms  [x]
+- [x] **1. Login / Register / Forgot password**: good and bad credentials, validation messages, lockout, remember me, logout, Dashboard. The login page lives at `/pages/login.html` and honours `?next=` (the dashboard guard redirects there); replace the M2 placeholder `dashboard.html`
+- [x] **2. Forms**: every native input type (text, email, password with show/hide, number, tel, url, search, date, time, datetime-local, month, week, color, range, textarea with counter, select single and multi, optgroup, datalist, checkbox incl. indeterminate, radio, readonly, disabled, pattern, fieldset); submit shows the sent JSON
+
+**Decisions made while building:**
+- Login is four pages: `/pages/login.html`, `register.html`, `forgot-password.html` and `dashboard.html` (the catalogue entry links to the login page). Login honours `?next=` but only for paths on this site (`//host` and absolute URLs fall back to the dashboard). After registering you are sent to the login page with the email filled in (`?registered=`); logging out lands on `?loggedOut=1`.
+- These pages validate in their own script (`novalidate`) so messages are the same in every browser, show errors under the fields (`aria-invalid` + `aria-describedby`) and also show the API's field errors (e.g. "already registered"). The Forms page deliberately uses the browser's native validation instead.
+- Two endpoints were added for the UI (and documented in the spec): `POST /api/auth/forgot-password` (validates the email and always answers 202 with the same message; nothing is sent) and `GET /api/auth/session` (always 200 with `{ authenticated, user }`, so the login page can check the cookie without a 401 in the console).
+- The dashboard shows the account, the five newest orders (all orders for an admin) and an admin-only section; a 401 from the API sends you back to log in.
+- The Forms page posts to `POST /api/echo` and shows the body the server received. Numbers and ranges are sent as numbers, multi-selects and checkbox groups as arrays, a lone checkbox as true/false; disabled fields are left out.
+- Console: page loads are clean. A deliberately failed request (wrong password, locked account, taken email) shows up as the browser's own "failed to load resource" line; the pages say so.
 
 ## M9 — Pages: Buttons, Drag & drop, Mouse & keyboard  [ ]
 - [ ] **3. Buttons & clicks**: double-click, right-click menu, click-and-hold, a button enabled after a delay, a button that dodges the mouse, a hidden-then-shown button, a button covered by an overlay

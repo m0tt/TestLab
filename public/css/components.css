@@ -415,6 +415,422 @@ a.entry:not([data-testid])::before {
   content: 'No test ID: use the role or the text';
 }
 
+/* ---- Panels ---- */
+
+.panel {
+  padding: var(--space-6);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+  background: var(--sheet);
+}
+
+.panel > * + * {
+  margin-top: var(--space-5);
+}
+
+.panel h2 {
+  font-size: var(--step-2);
+}
+
+/* Intro on the left, the working area on the right. */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 28rem);
+  gap: var(--space-7);
+  align-items: start;
+}
+
+.split .page-intro {
+  margin-bottom: 0;
+}
+
+/* ---- Forms ---- */
+
+.form > * + * {
+  margin-top: var(--space-5);
+}
+
+.field > * + * {
+  margin-top: var(--space-2);
+}
+
+.field label,
+.field-label {
+  display: block;
+  font-weight: 600;
+}
+
+.field-hint {
+  color: var(--graphite);
+  font-size: var(--step--1);
+}
+
+.input,
+.form input:not([type='checkbox'], [type='radio'], [type='range'], [type='color']),
+.form select,
+.form textarea {
+  width: 100%;
+  min-height: 2.6rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius-m);
+  background: var(--sheet);
+  color: var(--ink);
+}
+
+.form select[multiple] {
+  min-height: 8rem;
+}
+
+.form textarea {
+  min-height: 7rem;
+  resize: vertical;
+}
+
+.form input:focus-visible,
+.form select:focus-visible,
+.form textarea:focus-visible {
+  outline: 2px solid var(--inspector);
+  outline-offset: 0;
+  border-color: var(--inspector);
+}
+
+.form input[readonly] {
+  border-style: dashed;
+  background: transparent;
+}
+
+.form input:disabled,
+.form select:disabled,
+.form textarea:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* Errors: set by page scripts with aria-invalid, or by the browser after the user edits. */
+.form [aria-invalid='true'],
+.form :user-invalid {
+  border-color: var(--fail);
+}
+
+.field-error {
+  color: var(--fail);
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.form input[type='checkbox'],
+.form input[type='radio'] {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+  accent-color: var(--inspector);
+}
+
+.form input[type='range'],
+.form input[type='color'] {
+  accent-color: var(--inspector);
+}
+
+.form input[type='color'] {
+  width: 4rem;
+  height: 2.6rem;
+  padding: 2px;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius-m);
+  background: var(--sheet);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 400;
+}
+
+.check-list {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.check-list .check-list {
+  margin-top: var(--space-2);
+  padding-left: var(--space-5);
+}
+
+.form fieldset {
+  min-width: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+}
+
+.form fieldset > * + * {
+  margin-top: var(--space-5);
+}
+
+.form fieldset > legend + * {
+  margin-top: var(--space-2);
+}
+
+.form legend {
+  --casl: 1;
+  padding-inline: var(--space-2);
+  font-size: var(--step-1);
+  font-weight: 750;
+}
+
+.form fieldset fieldset legend {
+  --casl: 0;
+  font-size: var(--step-0);
+  font-weight: 600;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--space-5);
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+}
+
+.btn[aria-busy='true'] {
+  cursor: progress;
+}
+
+/* A password input with a Show/Hide button inside its right edge. */
+.password-field {
+  position: relative;
+}
+
+.form .password-field input {
+  padding-right: 4.5rem;
+}
+
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-s);
+  background: none;
+  color: var(--inspector);
+  font-size: var(--step--1);
+  font-weight: 600;
+  transform: translateY(-50%);
+}
+
+.password-toggle:hover {
+  background: var(--inspector-fill);
+}
+
+/* Live checklist of password rules; each item's data-state is met or unmet. */
+.rules {
+  display: grid;
+  gap: var(--space-1);
+  padding: 0;
+  font-size: var(--step--1);
+  list-style: none;
+}
+
+.rules li {
+  display: flex;
+  gap: var(--space-2);
+  color: var(--graphite);
+}
+
+.rules li::before {
+  content: '';
+  flex: none;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-top: 0.3em;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: 50%;
+}
+
+.rules li[data-state='met'] {
+  color: var(--pass);
+}
+
+.rules li[data-state='met']::before {
+  border-color: var(--pass);
+  background: var(--pass);
+}
+
+.counter {
+  color: var(--graphite);
+  font-size: var(--step--1);
+  text-align: right;
+}
+
+.counter[data-state='full'] {
+  color: var(--fail);
+  font-weight: 600;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  padding: 0;
+  font-size: 0.95rem;
+  list-style: none;
+}
+
+.range-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.range-row input {
+  flex: 1;
+}
+
+.range-row output {
+  --mono: 1;
+  min-width: 3ch;
+  font-weight: 600;
+  text-align: right;
+}
+
+/* The Forms page: a wide form with the sent data beside it. */
+.forms-layout {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+}
+
+/* ---- Notices: info, success and error messages in the page ---- */
+
+.notice {
+  max-width: var(--measure);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--rule-strong);
+  border-left-width: 4px;
+  border-radius: var(--radius-m);
+  background: var(--sheet);
+}
+
+.notice > * + * {
+  margin-top: var(--space-2);
+}
+
+.notice[data-tone='success'] {
+  border-color: var(--pass);
+  background: var(--pass-fill);
+}
+
+.notice[data-tone='error'] {
+  border-color: var(--fail);
+  background: var(--fail-fill);
+}
+
+.notice[data-tone='info'] {
+  border-color: var(--inspector);
+  background: var(--inspector-fill);
+}
+
+/* ---- Data lists and tables ---- */
+
+.details {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-2) var(--space-5);
+}
+
+.details dt {
+  color: var(--graphite);
+}
+
+.details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.table th,
+.table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+}
+
+.table th {
+  color: var(--graphite);
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.table .num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.status {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-s);
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.status[data-status='paid'],
+.status[data-status='shipped'] {
+  color: var(--pass);
+}
+
+.status[data-status='cancelled'] {
+  color: var(--fail);
+}
+
+.status[data-status='pending'] {
+  color: var(--graphite);
+}
+
+/* The JSON a form sent, as the server echoed it back. */
+.result {
+  max-height: 70vh;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-top: var(--space-4);
+}
+
+.sticky {
+  position: sticky;
+  top: var(--space-5);
+}
+
+/* ---- Dashboard ---- */
+
+.dashboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.dashboard > :last-child:nth-child(3) {
+  grid-column: 1 / -1;
+}
+
 /* ---- Footer ---- */
 
 .site-footer {
@@ -543,7 +959,9 @@ a.entry:not([data-testid])::before {
 
 @media (max-width: 52rem) {
   .hero,
-  .group {
+  .group,
+  .split,
+  .dashboard {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -553,5 +971,9 @@ a.entry:not([data-testid])::before {
 
   .site-switches {
     margin-left: 0;
+  }
+
+  .sticky {
+    position: static;
   }
 }

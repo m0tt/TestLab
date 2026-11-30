@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/fonts/recursive-latin-full.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <script src="/js/theme-init.js"></script>
+    <title>Log in · TestLab</title>
+    <script type="module" src="/js/pages/login.js"></script>
+  </head>
+  <body>
+    <div data-slot="header"></div>
+    <main class="wrap split">
+      <div class="page-intro">
+        <h1 data-testid="page-title">Log in</h1>
+        <p class="lede">
+          Practise logging in with good and bad credentials, reading validation messages and getting
+          locked out. After logging in you land on the dashboard, or on the page that sent you here.
+        </p>
+        <div class="tricks" data-testid="page-tricks">
+          <p>
+            <strong>Tricks on this page:</strong> messages appear only after you press Log in. The
+            button is disabled and says “Logging in…” while the request runs. The third wrong
+            password in a row locks the account; only a data reset (or an admin) unlocks it.
+            “Remember me” keeps the session cookie for 30 days; without it the cookie ends when the
+            browser closes. A rejected login also appears in the browser console as a failed 401 or
+            423 request; the browser logs that, not the page.
+          </p>
+        </div>
+        <dl class="accounts">
+          <dt>User</dt>
+          <dd><code>user@testlab.dev</code> / <code>User123!</code></dd>
+          <dt>Admin</dt>
+          <dd><code>admin@testlab.dev</code> / <code>Admin123!</code></dd>
+          <dt>Locked</dt>
+          <dd><code>locked@testlab.dev</code> / <code>User123!</code></dd>
+        </dl>
+      </div>
+
+      <section class="panel" aria-labelledby="login-heading">
+        <h2 id="login-heading">Log in to TestLab</h2>
+
+        <div class="notice" data-testid="login-notice" data-hook="notice" hidden></div>
+        <div class="notice" data-testid="login-session" data-hook="session" hidden></div>
+        <div class="notice" role="alert" data-testid="login-error" data-hook="error" hidden></div>
+
+        <form class="form" novalidate data-testid="login-form" data-hook="form">
+          <div class="field">
+            <label for="login-email">Email</label>
+            <input
+              id="login-email"
+              name="email"
+              type="email"
+              autocomplete="username"
+              aria-describedby="login-email-error"
+              data-testid="login-email"
+              data-hook="email"
+            />
+            <p
+              class="field-error"
+              id="login-email-error"
+              data-testid="login-email-error"
+              data-hook="email-error"
+              hidden
+            ></p>
+          </div>
+
+          <div class="field">
+            <label for="login-password">Password</label>
+            <div class="password-field">
+              <input
+                id="login-password"
+                name="password"
+                type="password"
+                autocomplete="current-password"
+                aria-describedby="login-password-error"
+                data-testid="login-password"
+                data-hook="password"
+              />
+              <button
+                type="button"
+                class="password-toggle"
+                aria-pressed="false"
+                aria-controls="login-password"
+                data-testid="login-password-toggle"
+                data-hook="password-toggle"
+              >
+                <span data-label>Show</span><span class="visually-hidden"> password</span>
+              </button>
+            </div>
+            <p
+              class="field-error"
+              id="login-password-error"
+              data-testid="login-password-error"
+              data-hook="password-error"
+              hidden
+            ></p>
+          </div>
+
+          <label class="check">
+            <input
+              type="checkbox"
+              name="rememberMe"
+              data-testid="login-remember"
+              data-hook="remember"
+            />
+            Remember me for 30 days
+          </label>
+
+          <div class="form-actions">
+            <button type="submit" class="btn" data-testid="login-submit" data-hook="submit">
+              Log in
+            </button>
+          </div>
+        </form>
+
+        <ul class="links">
+          <li>
+            <a
+              href="/pages/register.html"
+              data-testid="login-register-link"
+              data-hook="register-link"
+              >Create an account</a
+            >
+          </li>
+          <li>
+            <a href="/pages/forgot-password.html" data-testid="login-forgot-link"
+              >Forgot your password?</a
+            >
+          </li>
+        </ul>
+      </section>
+    </main>
+    <div data-slot="footer"></div>
+  </body>
+</html>

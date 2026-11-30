@@ -210,6 +210,37 @@ paths:
                   message: Email or password is incorrect
                   details: []
         '423': { $ref: '#/components/responses/Locked' }
+  /auth/forgot-password:
+    post:
+      tags: [Auth]
+      summary: Request a password reset
+      description: |
+        Validates the email and always answers 202 with the same message, whether or not the
+        account exists, so it can't be used to find registered emails. TestLab sends no email.
+      operationId: forgotPassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { $ref: '#/components/schemas/Email' }
+            example: { email: user@testlab.dev }
+      responses:
+        '202':
+          description: Accepted (the same answer for known and unknown emails).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message: { type: string }
+              example:
+                message: If an account exists for this email, a password reset link has been sent.
+        '400': { $ref: '#/components/responses/ValidationError' }
   /auth/refresh:
     post:
       tags: [Auth]
@@ -274,6 +305,52 @@ paths:
                   user: { $ref: '#/components/schemas/User' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '423': { $ref: '#/components/responses/Locked' }
+  /auth/session:
+    get:
+      tags: [Auth]
+      summary: Is the session cookie logged in?
+      description: |
+        Always answers 200, unlike `/auth/me`, so a page can check its login state without a
+        401. Looks at the `testlab.sid` cookie only (a Bearer token is ignored). A locked or
+        deleted user counts as not logged in.
+      operationId: getSession
+      security:
+        - {}
+        - cookieAuth: []
+      responses:
+        '200':
+          description: The session state.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [authenticated, user]
+                properties:
+                  authenticated: { type: boolean }
+                  user:
+                    description: The logged-in user, or null.
+                    oneOf:
+                      - $ref: '#/components/schemas/User'
+                      - type: object
+                        nullable: true
+                        enum: [null]
+              examples:
+                loggedIn:
+                  summary: Logged in
+                  value:
+                    authenticated: true
+                    user:
+                      id: 2
+                      email: user@testlab.dev
+                      firstName: Uma
+                      lastName: User
+                      role: user
+                      isLocked: false
+                      createdAt: '2026-01-02T09:00:00.000Z'
+                      updatedAt: '2026-01-02T09:00:00.000Z'
+                loggedOut:
+                  summary: Not logged in
+                  value: { authenticated: false, user: null }
   /auth/admin:
     get:
       tags: [Auth]

@@ -35,6 +35,8 @@ const refreshSchema = z.object({
   refreshToken: z.string().min(1, 'Is required'),
 });
 
+const forgotSchema = z.object({ email: emailField });
+
 const logoutSchema = z.object({
   refreshToken: z.string().min(1).optional(),
 });
@@ -118,6 +120,17 @@ export function createAuthRouter(db: Database) {
     res.json(tokenResponse(db, rotated.user, rotated.refreshToken));
   });
 
+  /**
+   * Starts a password reset. TestLab sends no email, and the answer is the same whether or not
+   * the account exists, so the endpoint can't be used to find out which emails are registered.
+   */
+  router.post('/auth/forgot-password', (req, res) => {
+    parse(forgotSchema, req.body);
+    res.status(202).json({
+      message: 'If an account exists for this email, a password reset link has been sent.',
+    });
+  });
+
   /** Ends the cookie session and revokes the refresh token if one is sent. Always 204. */
   router.post('/auth/logout', async (req, res) => {
     const { refreshToken } = parse(logoutSchema, req.body);
@@ -128,6 +141,20 @@ export function createAuthRouter(db: Database) {
 
   router.get('/auth/me', authenticated, (req, res) => {
     res.json({ user: toPublicUser(req.user!) });
+  });
+
+  /**
+   * Whether the session cookie belongs to a logged-in user. Always 200 (unlike `/auth/me`), so a
+   * page can check without a 401 showing up as a console error. Cookie only; no Bearer token.
+   */
+  router.get('/auth/session', (req, res) => {
+    const userId = req.session.userId;
+    const user = userId === undefined ? undefined : findUserById(db, userId);
+    if (!user || user.is_locked) {
+      res.json({ authenticated: false, user: null });
+      return;
+    }
+    res.json({ authenticated: true, user: toPublicUser(user) });
   });
 
   /** Exists to practise role checks: 200 for admins, 403 for everyone else. */

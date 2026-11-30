@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/fonts/recursive-latin-full.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <script src="/js/theme-init.js"></script>
+    <title>Create an account · TestLab</title>
+    <script type="module" src="/js/pages/register.js"></script>
+  </head>
+  <body>
+    <div data-slot="header"></div>
+    <main class="wrap split">
+      <div class="page-intro">
+        <h1 data-testid="page-title">Create an account</h1>
+        <p class="lede">
+          Practise a sign-up form: required fields, an email that is already taken, password rules
+          that tick off as you type, and a confirmation that has to match.
+        </p>
+        <div class="tricks" data-testid="page-tricks">
+          <p>
+            <strong>Tricks on this page:</strong> the password rules update on every key press, but
+            field errors appear only when you press Create account. Some errors come from the
+            browser script and some from the server (an email that is already registered), and both
+            show under the field. Registering does not log you in; you are sent to the login page
+            with your email filled in. Use <code>user@testlab.dev</code> to see the “already
+            registered” error; the browser console then shows the failed 409 request.
+          </p>
+        </div>
+      </div>
+
+      <section class="panel" aria-labelledby="register-heading">
+        <h2 id="register-heading">Your details</h2>
+
+        <div
+          class="notice"
+          role="alert"
+          data-testid="register-error"
+          data-hook="error"
+          hidden
+        ></div>
+
+        <form class="form" novalidate data-testid="register-form" data-hook="form">
+          <div class="field-row">
+            <div class="field">
+              <label for="register-first-name">First name</label>
+              <input
+                id="register-first-name"
+                name="firstName"
+                autocomplete="given-name"
+                aria-describedby="register-first-name-error"
+                data-testid="register-first-name"
+                data-hook="first-name"
+              />
+              <p
+                class="field-error"
+                id="register-first-name-error"
+                data-testid="register-first-name-error"
+                data-hook="first-name-error"
+                hidden
+              ></p>
+            </div>
+            <div class="field">
+              <label for="register-last-name">Last name</label>
+              <input
+                id="register-last-name"
+                name="lastName"
+                autocomplete="family-name"
+                aria-describedby="register-last-name-error"
+                data-testid="register-last-name"
+                data-hook="last-name"
+              />
+              <p
+                class="field-error"
+                id="register-last-name-error"
+                data-testid="register-last-name-error"
+                data-hook="last-name-error"
+                hidden
+              ></p>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="register-email">Email</label>
+            <input
+              id="register-email"
+              name="email"
+              type="email"
+              autocomplete="email"
+              aria-describedby="register-email-error"
+              data-testid="register-email"
+              data-hook="email"
+            />
+            <p
+              class="field-error"
+              id="register-email-error"
+              data-testid="register-email-error"
+              data-hook="email-error"
+              hidden
+            ></p>
+          </div>
+
+          <div class="field">
+            <label for="register-password">Password</label>
+            <div class="password-field">
+              <input
+                id="register-password"
+                name="password"
+                type="password"
+                autocomplete="new-password"
+                aria-describedby="register-password-rules register-password-error"
+                data-testid="register-password"
+                data-hook="password"
+              />
+              <button
+                type="button"
+                class="password-toggle"
+                aria-pressed="false"
+                aria-controls="register-password"
+                data-testid="register-password-toggle"
+                data-hook="password-toggle"
+              >
+                <span data-label>Show</span><span class="visually-hidden"> password</span>
+              </button>
+            </div>
+            <ul class="rules" id="register-password-rules" data-testid="register-password-rules">
+              <li data-state="unmet" data-testid="register-rule-length" data-hook="rule-length">
+                At least 8 characters
+              </li>
+              <li data-state="unmet" data-testid="register-rule-letter" data-hook="rule-letter">
+                At least one letter
+              </li>
+              <li data-state="unmet" data-testid="register-rule-digit" data-hook="rule-digit">
+                At least one digit
+              </li>
+            </ul>
+            <p
+              class="field-error"
+              id="register-password-error"
+              data-testid="register-password-error"
+              data-hook="password-error"
+              hidden
+            ></p>
+          </div>
+
+          <div class="field">
+            <label for="register-confirm">Confirm password</label>
+            <input
+              id="register-confirm"
+              name="confirmPassword"
+              type="password"
+              autocomplete="new-password"
+              aria-describedby="register-confirm-error"
+              data-testid="register-confirm-password"
+              data-hook="confirm"
+            />
+            <p
+              class="field-error"
+              id="register-confirm-error"
+              data-testid="register-confirm-password-error"
+              data-hook="confirm-error"
+              hidden
+            ></p>
+          </div>
+
+          <div class="field">
+            <label class="check">
+              <input
+                type="checkbox"
+                name="terms"
+                aria-describedby="register-terms-error"
+                data-testid="register-terms"
+                data-hook="terms"
+              />
+              I accept that TestLab is a practice site and my account may be deleted at any reset.
+            </label>
+            <p
+              class="field-error"
+              id="register-terms-error"
+              data-testid="register-terms-error"
+              data-hook="terms-error"
+              hidden
+            ></p>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn" data-testid="register-submit" data-hook="submit">
+              Create account
+            </button>
+          </div>
+        </form>
+
+        <ul class="links">
+          <li>
+            Already registered?
+            <a href="/pages/login.html" data-testid="register-login-link" data-hook="login-link"
+              >Log in</a
+            >
+          </li>
+        </ul>
+      </section>
+    </main>
+    <div data-slot="footer"></div>
+  </body>
+</html>

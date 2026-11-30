@@ -155,6 +155,10 @@ button {
   cursor: pointer;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 /* ---- Typography ---- */
 
 h1,
