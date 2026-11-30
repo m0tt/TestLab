@@ -29,15 +29,16 @@ Before calling a module done, run `npm run lint && npm run typecheck && npm run 
 
 - `server/index.ts`: entry point; opens the DB, seeds if empty, starts listening.
 - `server/app.ts`: `createApp(db)` builds the Express app. Mount new routers here under `/api`, **before** `apiNotFound`.
-- `server/config.ts`: all env-driven settings (`PORT`, `DB_FILE`, `UPLOAD_DIR`, `MAX_UPLOAD_BYTES`, secrets, `API_KEY`, token lifetimes, `maxFailedLogins`). Read config from here, never from `process.env` directly; add new settings to `.env.example` too.
+- `server/config.ts`: all env-driven settings (`PORT`, `DB_FILE`, `UPLOAD_DIR`, `MAX_UPLOAD_BYTES`, secrets, `API_KEY`, token lifetimes, `maxFailedLogins`, `MAX_DELAY_MS`, rate-limit settings). Read config from here, never from `process.env` directly; add new settings to `.env.example` too.
 - `server/db.ts`: schema (`CREATE TABLE IF NOT EXISTS`) and `TABLES` delete order. There are no migrations: change the schema here and run `npm run seed`. A new table must also be added to `TABLES`.
 - `server/seed.ts`: deterministic seed data and `resetDatabase()` (also clears stored uploads); `seed-cli.ts` backs `npm run seed`.
 - `server/uploads.ts`: on-disk upload storage (UUID-named files in `config.uploadDir`, by default `uploads/` next to the DB file).
 - `server/auth.ts`: `verifyCredentials` (lockout rules), JWT and refresh-token helpers, `UserRow`, `toPublicUser`, `findUserById/ByEmail`.
 - `server/validation.ts`: `parse(schema, data)`, `parseId(req.params)`, `nonEmpty(schema)` for PATCH, shared field rules, `toCents`/`toPrice`.
+- `server/jsonSchemas.ts`: JSON Schemas served by `/api/schema/*`; keep them in step with the response shapes.
 - `server/listing.ts`: list-endpoint helpers (`listQuery`, `orderBy`, `sendPage`, `searchQuery`, `booleanQuery`, `likePattern`).
-- `server/routes/*.ts`: one router per area (`health`, `testing`, `auth`, `admin`, `users`, `products`, `orders`, `files`, `download`). Routers that need the DB are factories: `createXRouter(db)`.
-- `server/middleware/`: `requestId`, `errors` (`ApiError`, `apiNotFound`, `errorHandler`), `auth` (`sessionMiddleware`, `requireAuth(db)`, `optionalAuth(db)`, `requireRole(...)`, `requireApiKey`, `requirePageSession(db)`). Rate limiting and delays go here as they arrive.
+- `server/routes/*.ts`: one router per area (`health`, `testing` (reset plus the M5 HTTP helpers), `auth`, `admin`, `users`, `products`, `orders`, `files`, `download`). Routers that need the DB are factories: `createXRouter(db)`.
+- `server/middleware/`: `requestId`, `errors` (`ApiError`, `apiNotFound`, `errorHandler`), `auth` (`sessionMiddleware`, `requireAuth(db)`, `optionalAuth(db)`, `requireRole(...)`, `requireApiKey`, `requirePageSession(db)`), `delay` (`waitFor(res, ms)`, abort-aware), `rateLimit` (`createRateLimiter()` returns `{ middleware, reset }`; its 429 uses the normal error body).
 - `public/`: static frontend served as-is. Vanilla HTML/CSS/ES modules, no build step. `pages/dashboard.html` is an M2 placeholder; protected pages get a `requirePageSession` guard in `app.ts` before `express.static`, which redirects to `/pages/login.html?next=…`.
 
 ## Conventions

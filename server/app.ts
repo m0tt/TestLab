@@ -31,6 +31,8 @@ export function createApp(db: Database) {
         'X-Total-Count',
         'Location',
         'Content-Disposition',
+        'RateLimit',
+        'RateLimit-Policy',
       ],
     }),
   );

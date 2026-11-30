@@ -40,6 +40,11 @@ export const config = {
   rememberMeDays: Number(process.env.REMEMBER_ME_DAYS ?? 30),
   /** Failed logins in a row that lock an account. */
   maxFailedLogins: 3,
+  /** Longest wait `GET /api/delay/:ms` accepts. */
+  maxDelayMs: Number(process.env.MAX_DELAY_MS ?? 30_000),
+  /** `GET /api/rate-limited` allows this many requests per client per window. */
+  rateLimitMax: Number(process.env.RATE_LIMIT_MAX ?? 5),
+  rateLimitWindowSeconds: Number(process.env.RATE_LIMIT_WINDOW_SECONDS ?? 10),
   publicDir: path.join(ROOT_DIR, 'public'),
   version: '0.1.0',
 } as const;

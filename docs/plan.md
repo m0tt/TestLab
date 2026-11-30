@@ -19,7 +19,7 @@ Choices made: **Node + Express + TypeScript** backend, **vanilla HTML/CSS/JS** f
 | M2 | Authentication | [x] |
 | M3 | Core API: users, products, orders | [x] |
 | M4 | Files API | [x] |
-| M5 | Testing-helper API | [ ] |
+| M5 | Testing-helper API | [x] |
 | M6 | API documentation (OpenAPI + Swagger UI) | [ ] |
 | M7 | Frontend foundation (layout, styles, home page, Hard mode) | [ ] |
 | M8 | Pages: Login & Forms | [ ] |
@@ -146,11 +146,21 @@ TestLab_AI_ver2/
 
 **Done when:** an upload followed by a download returns the identical file, and an oversize file returns 413.
 
-## M5 — Testing-helper API  [ ]
-- [ ] `GET /api/status/:code`, `GET /api/delay/:ms`, `GET /api/flaky` (fails about 50% of the time)
-- [ ] `GET|POST /api/echo`, `GET /api/headers`, `GET /api/cookies`, `GET /api/redirect/:n`
-- [ ] `GET /api/rate-limited` (429 + `Retry-After`)
-- [ ] `POST /api/xml` (XML in and out), `GET /api/schema/users` (JSON Schema)
+## M5 — Testing-helper API  [x]
+- [x] `GET /api/status/:code`, `GET /api/delay/:ms`, `GET /api/flaky` (fails about 50% of the time)
+- [x] `GET|POST /api/echo`, `GET /api/headers`, `GET /api/cookies`, `GET /api/redirect/:n`
+- [x] `GET /api/rate-limited` (429 + `Retry-After`)
+- [x] `POST /api/xml` (XML in and out), `GET /api/schema/users` (JSON Schema)
+
+**Decisions made while building:**
+- `/status/:code` accepts 200–599. 2xx/3xx answer `{ status, message }` (204, 205 and 304 have no body; 301/302/303/307/308 add `Location: /api/status/200`). 4xx/5xx use the normal error body with the status text as the code (`418` → `IM_A_TEAPOT`, unnamed codes → `HTTP_599`). 401 sends no `WWW-Authenticate`, so browsers don't pop up a login box.
+- `/delay/:ms` waits up to `MAX_DELAY_MS` (default 30 000) and answers `{ delayedMs }`. `/flaky` returns `503 FLAKY_FAILURE` at random; `?failRate=0..1` (default 0.5) sets the odds, so 0 and 1 make it deterministic.
+- `/echo` takes GET, POST, PUT, PATCH and DELETE and returns method, URL, path, query, headers, parsed cookies, body and `bodyType` (`json`, `form`, `text` for `text/*` and XML, `base64` for anything else, `null` with no body).
+- Cookies: `GET /api/cookies` lists what was sent; `POST /api/cookies { name, value, maxAge?, httpOnly?, sameSite? }` sets one (`maxAge` in seconds, `sameSite: "none"` also makes it `Secure`); `DELETE /api/cookies/:name` clears it (204).
+- `/redirect/:n` chains n redirects (max 20) to `/api/redirect/0`, which answers 200. `?status=301|302|303|307|308` (default 302) is kept along the chain.
+- `/rate-limited` allows `RATE_LIMIT_MAX` requests (default 5) per IP per `RATE_LIMIT_WINDOW_SECONDS` (default 10). Beyond that: `429 RATE_LIMITED` with `Retry-After`, plus IETF `RateLimit` / `RateLimit-Policy` headers on every answer. `POST /api/reset` clears the counters.
+- `/xml` needs `application/xml` or `text/xml` (otherwise 415). It answers in XML (or JSON when `Accept: application/json` is preferred) with `requestId`, `rootElement`, `elementCount` and the received document. Empty body is `400 EMPTY_BODY`; malformed XML, several roots or external entities give `400 INVALID_XML`. Errors stay JSON like everywhere else.
+- `/schema/users` is a draft-07 schema (served as `application/schema+json`) for the `GET /api/users` body; a single user matches `#/definitions/user`.
 
 **Done when:** each helper behaves as described when called with curl.
 
