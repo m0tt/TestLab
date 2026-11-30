@@ -37,7 +37,8 @@ Before calling a module done, run `npm run lint && npm run typecheck && npm run 
 - `server/validation.ts`: `parse(schema, data)`, `parseId(req.params)`, `nonEmpty(schema)` for PATCH, shared field rules, `toCents`/`toPrice`.
 - `server/jsonSchemas.ts`: JSON Schemas served by `/api/schema/*`; keep them in step with the response shapes.
 - `server/listing.ts`: list-endpoint helpers (`listQuery`, `orderBy`, `sendPage`, `searchQuery`, `booleanQuery`, `likePattern`).
-- `server/routes/*.ts`: one router per area (`health`, `testing` (reset plus the M5 HTTP helpers), `auth`, `admin`, `users`, `products`, `orders`, `files`, `download`). Routers that need the DB are factories: `createXRouter(db)`.
+- `server/routes/*.ts`: one router per area (`health`, `testing` (reset plus the M5 HTTP helpers), `auth`, `admin`, `users`, `products`, `orders`, `files`, `download`, `docs`). Routers that need the DB are factories: `createXRouter(db)`.
+- `server/openapi.yaml`: the API spec (OpenAPI 3.0.3). `routes/docs.ts` reads it once at start-up and serves Swagger UI at `/api-docs` plus the spec at `/api-docs/openapi.yaml` and `.json`. Paths are relative to the `/api` server URL (`/products`, not `/api/products`). The file is not compiled, so the Docker image (M16) must copy `server/openapi.yaml`. Restart the server after editing it.
 - `server/middleware/`: `requestId`, `errors` (`ApiError`, `apiNotFound`, `errorHandler`), `auth` (`sessionMiddleware`, `requireAuth(db)`, `optionalAuth(db)`, `requireRole(...)`, `requireApiKey`, `requirePageSession(db)`), `delay` (`waitFor(res, ms)`, abort-aware), `rateLimit` (`createRateLimiter()` returns `{ middleware, reset }`; its 429 uses the normal error body).
 - `public/`: static frontend served as-is. Vanilla HTML/CSS/ES modules, no build step. `pages/dashboard.html` is an M2 placeholder; protected pages get a `requirePageSession` guard in `app.ts` before `express.static`, which redirects to `/pages/login.html?next=…`.
 
@@ -54,7 +55,7 @@ Before calling a module done, run `npm run lint && npm run typecheck && npm run 
 - Express adds a weak ETag to every JSON GET and answers `If-None-Match` with 304; don't hand-roll ETags.
 - Prices are stored as integer `*_cents` columns and returned as decimal numbers (`price: 49.99`). JSON fields are camelCase; DB columns are snake_case.
 - Timestamps are ISO-8601 UTC strings.
-- Once M6 exists, every new or changed endpoint must also be updated in `server/openapi.yaml`.
+- Every new or changed endpoint must also be updated in `server/openapi.yaml` (request, responses with their error codes, examples, security). Keep it passing `npx @redocly/cli lint server/openapi.yaml` (run it from a scratch folder; it is not a project dependency).
 
 **Seed data**
 

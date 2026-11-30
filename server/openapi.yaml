@@ -1,0 +1,1924 @@
+openapi: 3.0.3
+info:
+  title: TestLab API
+  version: 0.1.0
+  description: |
+    A practice REST API for test automation (Postman, Playwright `request`, REST Assured, ...).
+
+    **Seed accounts** (restored by `POST /api/reset`):
+
+    | Email | Password | Notes |
+    |---|---|---|
+    | `admin@testlab.dev` | `Admin123!` | role `admin` |
+    | `user@testlab.dev` | `User123!` | role `user`, owns orders 1–6 |
+    | `locked@testlab.dev` | `User123!` | locked: login answers 423 |
+
+    **Authentication.** `POST /api/auth/login` returns a JWT (`accessToken`, 15 min) and a
+    refresh token (7 days, rotated on every refresh), and also sets the `testlab.sid` session
+    cookie. Protected endpoints accept either `Authorization: Bearer <accessToken>` or the
+    cookie. `/api/admin/*` uses the `X-API-Key` header instead (default `testlab-api-key`), and
+    `GET /api/basic-auth` uses HTTP Basic auth. Three failed logins in a row lock an account.
+
+    **Conventions.**
+    - Every error is `{ "error": { "code", "message", "details": [{ "field", "message" }] } }`.
+    - 400 = malformed request (missing fields, wrong types, unknown sort, bad `:id`);
+      422 = well-formed but breaks a business rule; 401 = not logged in; 403 = not allowed;
+      404 = not found; 409 = duplicate or invalid state change; 423 = locked account.
+    - Lists return `{ data, pagination: { page, limit, total, totalPages } }` and an
+      `X-Total-Count` header. `limit` defaults to 10 (max 100). `sort=field` is ascending,
+      `sort=-field` descending. Unknown query and body fields are ignored.
+    - Creates answer 201 with a `Location` header; deletes answer 204.
+    - Every JSON GET has a weak `ETag`; send it back in `If-None-Match` to get 304.
+    - Prices are decimal numbers (`49.99`); timestamps are ISO-8601 UTC.
+    - Every response has an `X-Request-Id` header (send your own to trace a request).
+
+    Call `POST /api/reset` before a test run to get the exact seeded data back.
+servers:
+  - url: http://localhost:{port}/api
+    description: Local TestLab server
+    variables:
+      port:
+        default: '3000'
+# Endpoints are public unless an operation lists its own security.
+security: []
+tags:
+  - name: Testing
+    description: Reset the database and check the server is up.
+  - name: Auth
+    description: Register, log in (JWT + cookie), refresh, log out, roles and Basic auth.
+  - name: Admin
+    description: Endpoints protected by the `X-API-Key` header.
+  - name: Users
+    description: User management. Admin only.
+  - name: Products
+    description: Product catalogue. Reads are public, writes need an admin.
+  - name: Orders
+    description: |
+      Orders need a login. Users see only their own orders (someone else's is 403); admins
+      see all. Status flow: `pending` → `paid` → `shipped`, and `pending`/`paid` →
+      `cancelled`. Shipping is admin only. Any other change is 409. Cancelling restores stock.
+  - name: Files
+    description: Multipart upload, download and delete, plus generated report downloads.
+  - name: HTTP helpers
+    description: |
+      Endpoints for practising HTTP itself: status codes, delays, flaky responses, echoes,
+      headers, cookies, redirects, rate limiting, XML and JSON Schema.
+
+paths:
+  # ---------------------------------------------------------------- Testing
+  /health:
+    get:
+      tags: [Testing]
+      summary: Health check
+      operationId: getHealth
+      responses:
+        '200':
+          description: The server is up.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, version, uptimeSeconds, timestamp]
+                properties:
+                  status: { type: string, enum: [ok] }
+                  version: { type: string, example: 0.1.0 }
+                  uptimeSeconds: { type: integer, example: 42 }
+                  timestamp: { type: string, format: date-time }
+  /reset:
+    post:
+      tags: [Testing]
+      summary: Reset the database to the seed data
+      description: |
+        Deletes everything (including uploaded files) and reseeds. Afterwards IDs and values
+        are exactly the same every time. Also clears the `/api/rate-limited` counters.
+      operationId: resetDatabase
+      responses:
+        '200':
+          description: Database reset.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, counts]
+                properties:
+                  message: { type: string }
+                  counts:
+                    type: object
+                    additionalProperties: { type: integer }
+              example:
+                message: Database reset to seed data
+                counts: { users: 12, products: 50, orders: 20, orderItems: 59 }
+
+  # ---------------------------------------------------------------- Auth
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a new user
+      description: New accounts always get the `user` role. Registering does not log you in.
+      operationId: register
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, firstName, lastName]
+              properties:
+                email: { $ref: '#/components/schemas/Email' }
+                password: { $ref: '#/components/schemas/Password' }
+                firstName: { $ref: '#/components/schemas/Name' }
+                lastName: { $ref: '#/components/schemas/Name' }
+            example:
+              email: new.user@example.com
+              password: Secret123
+              firstName: New
+              lastName: User
+      responses:
+        '201':
+          description: Account created.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user: { $ref: '#/components/schemas/User' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '409':
+          description: The email is already registered (`EMAIL_TAKEN`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                error:
+                  code: EMAIL_TAKEN
+                  message: An account with this email already exists
+                  details: [{ field: email, message: Already registered }]
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Log in
+      description: |
+        Returns a JWT and a refresh token, and sets the `testlab.sid` session cookie.
+        With `rememberMe: true` the cookie lasts 30 days; otherwise it ends with the browser
+        session. A wrong password or unknown email is 401; the third failure in a row locks the
+        account (423), and so does every later attempt until `POST /api/reset` or an admin unlocks it.
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, example: user@testlab.dev }
+                password: { type: string, example: User123! }
+                rememberMe: { type: boolean, default: false }
+            examples:
+              user:
+                summary: Regular user
+                value: { email: user@testlab.dev, password: User123! }
+              admin:
+                summary: Admin
+                value: { email: admin@testlab.dev, password: Admin123! }
+              locked:
+                summary: Locked account (423)
+                value: { email: locked@testlab.dev, password: User123! }
+              wrongPassword:
+                summary: Wrong password (401)
+                value: { email: user@testlab.dev, password: wrong-password }
+      responses:
+        '200':
+          description: Logged in.
+          headers:
+            Set-Cookie:
+              description: The `testlab.sid` session cookie (HttpOnly, SameSite=Lax).
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TokenResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401':
+          description: Wrong email or password (`INVALID_CREDENTIALS`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                error:
+                  code: INVALID_CREDENTIALS
+                  message: Email or password is incorrect
+                  details: []
+        '423': { $ref: '#/components/responses/Locked' }
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Exchange a refresh token for new tokens
+      description: The refresh token is single use; the response contains a new one.
+      operationId: refreshToken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken: { type: string }
+      responses:
+        '200':
+          description: New access and refresh tokens.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TokenResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401':
+          description: Unknown, expired or already used refresh token (`INVALID_REFRESH_TOKEN`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '423': { $ref: '#/components/responses/Locked' }
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Log out
+      description: Ends the cookie session and, if one is sent, revokes the refresh token. Always 204.
+      operationId: logout
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refreshToken: { type: string }
+      responses:
+        '204': { description: Logged out. }
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: The logged-in user
+      operationId: getMe
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      responses:
+        '200':
+          description: The current user.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '423': { $ref: '#/components/responses/Locked' }
+  /auth/admin:
+    get:
+      tags: [Auth]
+      summary: Admins only (role check demo)
+      description: 200 for an admin, 403 for a regular user, 401 when not logged in.
+      operationId: getAdminWelcome
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      responses:
+        '200':
+          description: The caller is an admin.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, user]
+                properties:
+                  message: { type: string, example: 'Welcome, admin' }
+                  user: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /basic-auth:
+    get:
+      tags: [Auth]
+      summary: HTTP Basic auth
+      description: |
+        Checks `Authorization: Basic base64(email:password)` against the user accounts. Shares the
+        failed-login counter with `POST /api/auth/login`. A 401 includes `WWW-Authenticate`.
+      operationId: basicAuth
+      security:
+        - basicAuth: []
+      responses:
+        '200':
+          description: Valid credentials.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [authenticated, user]
+                properties:
+                  authenticated: { type: boolean, enum: [true] }
+                  user: { $ref: '#/components/schemas/User' }
+        '401':
+          description: Missing, malformed or wrong credentials.
+          headers:
+            WWW-Authenticate:
+              schema: { type: string, example: 'Basic realm="TestLab", charset="UTF-8"' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '423': { $ref: '#/components/responses/Locked' }
+
+  # ---------------------------------------------------------------- Admin
+  /admin/stats:
+    get:
+      tags: [Admin]
+      summary: Row counts per table
+      operationId: getAdminStats
+      security:
+        - apiKeyAuth: []
+      responses:
+        '200':
+          description: Row counts.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [counts]
+                properties:
+                  counts:
+                    type: object
+                    additionalProperties: { type: integer }
+              example:
+                counts:
+                  {
+                    order_items: 59,
+                    orders: 20,
+                    refresh_tokens: 0,
+                    files: 0,
+                    products: 50,
+                    users: 12,
+                  }
+        '401':
+          description: Missing or wrong `X-API-Key` (`INVALID_API_KEY`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  # ---------------------------------------------------------------- Users
+  /users:
+    get:
+      tags: [Users]
+      summary: List users
+      operationId: listUsers
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - name: sort
+          in: query
+          schema:
+            type: string
+            default: id
+            enum:
+              [
+                id,
+                -id,
+                email,
+                -email,
+                firstName,
+                -firstName,
+                lastName,
+                -lastName,
+                createdAt,
+                -createdAt,
+              ]
+        - name: q
+          in: query
+          description: Case-insensitive search in email, first and last name.
+          schema: { type: string, maxLength: 100 }
+      responses:
+        '200':
+          description: A page of users.
+          headers:
+            X-Total-Count: { $ref: '#/components/headers/X-Total-Count' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, pagination]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/AdminUser' }
+                  pagination: { $ref: '#/components/schemas/Pagination' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Users]
+      summary: Create a user
+      operationId: createUser
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, firstName, lastName]
+              properties:
+                email: { $ref: '#/components/schemas/Email' }
+                password: { $ref: '#/components/schemas/Password' }
+                firstName: { $ref: '#/components/schemas/Name' }
+                lastName: { $ref: '#/components/schemas/Name' }
+                role: { $ref: '#/components/schemas/Role' }
+            example:
+              email: jane.doe@example.com
+              password: Secret123
+              firstName: Jane
+              lastName: Doe
+              role: user
+      responses:
+        '201':
+          description: User created.
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminUser' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /users/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Users]
+      summary: Get a user
+      operationId: getUser
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      responses:
+        '200':
+          description: The user.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminUser' }
+        '304': { $ref: '#/components/responses/NotModified' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Users]
+      summary: Replace a user
+      description: Every field is required except `password` (omit it to keep the current one).
+      operationId: replaceUser
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UserReplace' }
+            example:
+              email: user@testlab.dev
+              firstName: Uma
+              lastName: User
+              role: user
+              isLocked: false
+      responses:
+        '200':
+          description: The updated user.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminUser' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    patch:
+      tags: [Users]
+      summary: Update some fields of a user
+      description: Send at least one field. Sending `isLocked` as false unlocks the account and clears its failed-login counter.
+      operationId: updateUser
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UserPatch' }
+            examples:
+              unlock:
+                summary: Unlock locked@testlab.dev (id 3)
+                value: { isLocked: false }
+              rename:
+                summary: Change the first name
+                value: { firstName: Ursula }
+      responses:
+        '200':
+          description: The updated user.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminUser' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Users]
+      summary: Delete a user
+      description: Also deletes the user's orders and refresh tokens. Deleting yourself is 409 `CANNOT_DELETE_SELF`.
+      operationId: deleteUser
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      responses:
+        '204': { description: Deleted. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ---------------------------------------------------------------- Products
+  /products:
+    get:
+      tags: [Products]
+      summary: List products
+      operationId: listProducts
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - name: sort
+          in: query
+          schema:
+            type: string
+            default: id
+            enum: [id, -id, name, -name, price, -price, rating, -rating, createdAt, -createdAt]
+        - name: q
+          in: query
+          description: Case-insensitive search in name and SKU.
+          schema: { type: string, maxLength: 100 }
+        - name: category
+          in: query
+          schema: { $ref: '#/components/schemas/Category' }
+        - name: minPrice
+          in: query
+          schema: { type: number, minimum: 0 }
+        - name: maxPrice
+          in: query
+          description: Must not be lower than `minPrice` (422 `INVALID_PRICE_RANGE`).
+          schema: { type: number, minimum: 0 }
+        - name: inStock
+          in: query
+          schema: { type: string, enum: ['true', 'false'] }
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: A page of products.
+          headers:
+            X-Total-Count: { $ref: '#/components/headers/X-Total-Count' }
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, pagination]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Product' }
+                  pagination: { $ref: '#/components/schemas/Pagination' }
+        '304': { $ref: '#/components/responses/NotModified' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+    post:
+      tags: [Products]
+      summary: Create a product
+      description: Without `image`, the category's default image is used.
+      operationId: createProduct
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductInput' }
+            example:
+              sku: ELE-9001
+              name: Test Speaker
+              description: A speaker made for tests.
+              category: Electronics
+              price: 49.99
+              stock: 10
+              rating: 4.2
+      responses:
+        '201':
+          description: Product created.
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /products/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Products]
+      summary: Get a product
+      operationId: getProduct
+      parameters:
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: The product.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+        '304': { $ref: '#/components/responses/NotModified' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Products]
+      summary: Replace a product
+      operationId: replaceProduct
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductInput' }
+            example:
+              sku: ELE-0001
+              name: Wireless Headphones
+              description: Updated description.
+              category: Electronics
+              price: 179.99
+              stock: 54
+              rating: 4.7
+      responses:
+        '200':
+          description: The updated product.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    patch:
+      tags: [Products]
+      summary: Update some fields of a product
+      operationId: updateProduct
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductPatch' }
+            example: { price: 159.99, stock: 3 }
+      responses:
+        '200':
+          description: The updated product.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Products]
+      summary: Delete a product
+      description: A product that is part of any order cannot be deleted (409 `PRODUCT_IN_USE`).
+      operationId: deleteProduct
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      responses:
+        '204': { description: Deleted. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ---------------------------------------------------------------- Orders
+  /orders:
+    get:
+      tags: [Orders]
+      summary: List orders
+      description: A user sees their own orders; an admin sees all.
+      operationId: listOrders
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - name: sort
+          in: query
+          schema:
+            type: string
+            default: id
+            enum: [id, -id, createdAt, -createdAt, total, -total]
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/OrderStatus' }
+      responses:
+        '200':
+          description: A page of orders.
+          headers:
+            X-Total-Count: { $ref: '#/components/headers/X-Total-Count' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, pagination]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Order' }
+                  pagination: { $ref: '#/components/schemas/Pagination' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Orders]
+      summary: Place an order
+      description: |
+        Checks stock, records the current prices and reduces stock, all or nothing. A product
+        may appear only once (400). An unknown product or too little stock is 422
+        `UNPROCESSABLE_ORDER`, with one detail per problem item.
+      operationId: createOrder
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OrderInput' }
+            examples:
+              valid:
+                summary: Two in-stock products
+                value:
+                  items:
+                    - { productId: 1, quantity: 2 }
+                    - { productId: 5, quantity: 1 }
+                  shipping:
+                    name: Uma User
+                    address: 1 Test Street
+                    city: Warsaw
+                    zip: 00-001
+                    country: Poland
+              tooMany:
+                summary: More than in stock (422)
+                value:
+                  items:
+                    - { productId: 1, quantity: 99 }
+                  shipping:
+                    name: Uma User
+                    address: 1 Test Street
+                    city: Warsaw
+                    zip: 00-001
+                    country: Poland
+      responses:
+        '201':
+          description: Order placed with status `pending`.
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /orders/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Orders]
+      summary: Get an order
+      operationId: getOrder
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      responses:
+        '200':
+          description: The order.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '304': { $ref: '#/components/responses/NotModified' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /orders/{id}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Orders]
+      summary: Cancel an order
+      description: Allowed from `pending` or `paid`; the items go back into stock.
+      operationId: cancelOrder
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      responses:
+        '200':
+          description: The cancelled order.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/InvalidTransition' }
+  /orders/{id}/status:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      tags: [Orders]
+      summary: Change an order's status
+      description: |
+        `pending` → `paid` (owner or admin), `paid` → `shipped` (admin only),
+        `pending`/`paid` → `cancelled` (owner or admin, restores stock). Anything else is 409.
+      operationId: changeOrderStatus
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { $ref: '#/components/schemas/OrderStatus' }
+            example: { status: paid }
+      responses:
+        '200':
+          description: The updated order.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/InvalidTransition' }
+
+  # ---------------------------------------------------------------- Files
+  /files:
+    post:
+      tags: [Files]
+      summary: Upload files
+      description: |
+        No login needed; a logged-in upload records the owner. Send 1–5 files in the multipart
+        field `file`. Allowed: `.txt .csv .json .pdf .png .jpg .jpeg .gif .webp`, at most 5 MB
+        each. An unknown extension or a Content-Type that doesn't match it is 415; a file over the
+        limit is 413; an empty file, no file, a wrong field name or more than 5 files is 400.
+        One bad file rejects the whole request. `Location` is set when exactly one file was sent.
+      operationId: uploadFiles
+      security:
+        - {}
+        - bearerAuth: []
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: array
+                  minItems: 1
+                  maxItems: 5
+                  items: { type: string, format: binary }
+      responses:
+        '201':
+          description: Files stored.
+          headers:
+            Location:
+              description: Set only when one file was uploaded.
+              schema: { type: string, example: /api/files/1b4e28ba-2fa1-11d2-883f-0016d3cca427 }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/File' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '413':
+          description: A file is larger than the limit (`FILE_TOO_LARGE`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '415':
+          description: Not multipart (`UNSUPPORTED_MEDIA_TYPE`) or a disallowed file type (`UNSUPPORTED_FILE_TYPE`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /files/{fileId}:
+    parameters:
+      - name: fileId
+        in: path
+        required: true
+        description: The UUID returned by the upload.
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Files]
+      summary: Download a file
+      description: Anyone with the ID can download. Supports `Range` requests and `If-None-Match`.
+      operationId: downloadFile
+      parameters:
+        - name: inline
+          in: query
+          description: '`true` sends `Content-Disposition: inline` so a browser shows the file.'
+          schema: { type: string, enum: ['true', 'false'] }
+        - name: Range
+          in: header
+          schema: { type: string, example: bytes=0-99 }
+      responses:
+        '200':
+          description: The file, with its stored Content-Type.
+          headers:
+            Content-Disposition:
+              schema: { type: string, example: 'attachment; filename="notes.txt"' }
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        '206':
+          description: Part of the file (Range request).
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        '304': { $ref: '#/components/responses/NotModified' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Files]
+      summary: Delete a file
+      description: |
+        A file uploaded while logged in needs the owner's or an admin's login (401 anonymous,
+        403 another user). An anonymous upload can be deleted by anyone with its ID.
+      operationId: deleteFile
+      security:
+        - {}
+        - bearerAuth: []
+        - cookieAuth: []
+      responses:
+        '204': { description: Deleted. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /download/report.csv:
+    get:
+      tags: [Files]
+      summary: Product report (CSV)
+      description: One row per product. Byte-identical on every request after a reset.
+      operationId: downloadReportCsv
+      responses:
+        '200':
+          description: CSV attachment.
+          headers:
+            Content-Disposition:
+              schema: { type: string, example: 'attachment; filename="report.csv"' }
+          content:
+            text/csv:
+              schema: { type: string }
+              example: |
+                id,sku,name,category,price,stock,rating
+                1,ELE-0001,Wireless Headphones,Electronics,181.99,54,4.7
+  /download/report.txt:
+    get:
+      tags: [Files]
+      summary: Inventory summary (plain text)
+      description: Products, in-stock count, units and value per category.
+      operationId: downloadReportTxt
+      responses:
+        '200':
+          description: Text attachment.
+          headers:
+            Content-Disposition:
+              schema: { type: string, example: 'attachment; filename="report.txt"' }
+          content:
+            text/plain:
+              schema: { type: string }
+  /download/report.pdf:
+    get:
+      tags: [Files]
+      summary: Product report (PDF)
+      operationId: downloadReportPdf
+      responses:
+        '200':
+          description: PDF attachment.
+          headers:
+            Content-Disposition:
+              schema: { type: string, example: 'attachment; filename="report.pdf"' }
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+
+  # ---------------------------------------------------------------- HTTP helpers
+  /status/{code}:
+    get:
+      tags: [HTTP helpers]
+      summary: Respond with any status code
+      description: |
+        2xx/3xx answer `{ status, message }`; 204, 205 and 304 have no body; 301, 302, 303, 307
+        and 308 add `Location: /api/status/200` (so clients that follow redirects end on 200).
+        4xx/5xx use the normal error body with the status text as the code (`418` →
+        `IM_A_TEAPOT`; codes without a name → `HTTP_599`). 401 has no `WWW-Authenticate`.
+      operationId: getStatus
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema: { type: integer, minimum: 200, maximum: 599 }
+          example: 418
+      responses:
+        '2XX':
+          description: The requested 2xx status (no body for 204 and 205).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StatusMessage' }
+        '3XX':
+          description: The requested 3xx status (no body for 304).
+          headers:
+            Location:
+              description: Sent for 301, 302, 303, 307 and 308.
+              schema: { type: string, example: /api/status/200 }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StatusMessage' }
+        '400':
+          description: The code is outside 200–599 (or is the requested 400).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        default:
+          description: The requested 4xx or 5xx status.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                error: { code: IM_A_TEAPOT, message: "I'm a Teapot", details: [] }
+  /delay/{ms}:
+    get:
+      tags: [HTTP helpers]
+      summary: Respond after a delay
+      description: Waits `ms` milliseconds (at most `MAX_DELAY_MS`, default 30000) before answering.
+      operationId: getDelay
+      parameters:
+        - name: ms
+          in: path
+          required: true
+          schema: { type: integer, minimum: 0, maximum: 30000 }
+          example: 2000
+      responses:
+        '200':
+          description: Answered after the delay.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [delayedMs]
+                properties:
+                  delayedMs: { type: integer, example: 2000 }
+        '400': { $ref: '#/components/responses/ValidationError' }
+  /flaky:
+    get:
+      tags: [HTTP helpers]
+      summary: Fail at random
+      description: Answers 503 `FLAKY_FAILURE` with probability `failRate` (default 0.5). Use 0 or 1 for a fixed result.
+      operationId: getFlaky
+      parameters:
+        - name: failRate
+          in: query
+          schema: { type: number, minimum: 0, maximum: 1, default: 0.5 }
+      responses:
+        '200':
+          description: This request succeeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, failRate]
+                properties:
+                  message: { type: string, example: 'Lucky: this request succeeded' }
+                  failRate: { type: number, example: 0.5 }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '503':
+          description: This request failed (`FLAKY_FAILURE`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /echo:
+    get:
+      tags: [HTTP helpers]
+      summary: Echo the request
+      operationId: echoGet
+      parameters:
+        - name: params
+          in: query
+          description: Any query parameters; they are echoed in `query`.
+          style: form
+          explode: true
+          schema:
+            type: object
+            additionalProperties: { type: string }
+          example: { a: '1', b: hello }
+      responses:
+        '200': { $ref: '#/components/responses/Echo' }
+    post:
+      tags: [HTTP helpers]
+      summary: Echo the request and its body
+      description: |
+        `bodyType` tells how the body was read: `json`, `form` (urlencoded), `text` (`text/*` and
+        XML), `base64` (anything else, e.g. octet-stream or multipart) or `null` (no body).
+        PUT, PATCH and DELETE behave the same.
+      operationId: echoPost
+      requestBody: { $ref: '#/components/requestBodies/EchoBody' }
+      responses:
+        '200': { $ref: '#/components/responses/Echo' }
+        '400':
+          description: Malformed JSON (`INVALID_JSON`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '413':
+          description: Body larger than 1 MB (`PAYLOAD_TOO_LARGE`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    put:
+      tags: [HTTP helpers]
+      summary: Echo the request and its body (PUT)
+      operationId: echoPut
+      requestBody: { $ref: '#/components/requestBodies/EchoBody' }
+      responses:
+        '200': { $ref: '#/components/responses/Echo' }
+    patch:
+      tags: [HTTP helpers]
+      summary: Echo the request and its body (PATCH)
+      operationId: echoPatch
+      requestBody: { $ref: '#/components/requestBodies/EchoBody' }
+      responses:
+        '200': { $ref: '#/components/responses/Echo' }
+    delete:
+      tags: [HTTP helpers]
+      summary: Echo the request (DELETE)
+      operationId: echoDelete
+      responses:
+        '200': { $ref: '#/components/responses/Echo' }
+  /headers:
+    get:
+      tags: [HTTP helpers]
+      summary: The request headers
+      description: Header names are lower-case.
+      operationId: getHeaders
+      parameters:
+        - name: X-Custom-Header
+          in: header
+          description: Any header you like; it is echoed back.
+          schema: { type: string }
+          example: hello
+      responses:
+        '200':
+          description: The headers the server received.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [headers]
+                properties:
+                  headers:
+                    type: object
+                    additionalProperties: {}
+              example:
+                headers: { host: 'localhost:3000', accept: '*/*', x-custom-header: hello }
+  /cookies:
+    get:
+      tags: [HTTP helpers]
+      summary: The cookies sent with the request
+      operationId: getCookies
+      responses:
+        '200':
+          description: Cookie names and (URI-decoded) values.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cookies]
+                properties:
+                  cookies:
+                    type: object
+                    additionalProperties: { type: string }
+              example:
+                cookies: { theme: dark mode }
+    post:
+      tags: [HTTP helpers]
+      summary: Set a cookie
+      description: |
+        Sets a cookie on path `/`. Without `maxAge` it is a browser-session cookie.
+        `sameSite: none` also marks it `Secure`.
+      operationId: setCookie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, value]
+              properties:
+                name:
+                  type: string
+                  maxLength: 100
+                  pattern: "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$"
+                value: { type: string, maxLength: 4000 }
+                maxAge:
+                  type: integer
+                  minimum: 1
+                  maximum: 31536000
+                  description: Lifetime in seconds.
+                httpOnly: { type: boolean, default: false }
+                sameSite: { type: string, enum: [lax, strict, none], default: lax }
+            example: { name: theme, value: dark mode, maxAge: 3600, httpOnly: false }
+      responses:
+        '200':
+          description: Cookie set.
+          headers:
+            Set-Cookie:
+              schema:
+                { type: string, example: 'theme=dark%20mode; Max-Age=3600; Path=/; SameSite=Lax' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, cookie]
+                properties:
+                  message: { type: string, example: Cookie theme set }
+                  cookie:
+                    type: object
+                    properties:
+                      name: { type: string }
+                      value: { type: string }
+                      maxAge: { type: integer }
+                      httpOnly: { type: boolean }
+                      sameSite: { type: string }
+        '400': { $ref: '#/components/responses/ValidationError' }
+  /cookies/{name}:
+    delete:
+      tags: [HTTP helpers]
+      summary: Clear a cookie
+      description: Sends an expired `Set-Cookie` for the name on path `/`. Always 204 for a valid name.
+      operationId: deleteCookie
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: { type: string }
+          example: theme
+      responses:
+        '204': { description: Cookie cleared. }
+        '400': { $ref: '#/components/responses/ValidationError' }
+  /redirect/{n}:
+    get:
+      tags: [HTTP helpers]
+      summary: A chain of redirects
+      description: |
+        Redirects `n` times (`/api/redirect/n` → `/api/redirect/n-1` → … → `/api/redirect/0`),
+        then answers 200. The query string, including `status`, is kept along the chain.
+      operationId: getRedirect
+      parameters:
+        - name: n
+          in: path
+          required: true
+          schema: { type: integer, minimum: 0, maximum: 20 }
+          example: 3
+        - name: status
+          in: query
+          schema: { type: integer, enum: [301, 302, 303, 307, 308], default: 302 }
+      responses:
+        '200':
+          description: End of the chain.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message: { type: string, example: Redirect chain finished }
+        '302':
+          description: The next redirect (status as chosen by `status`).
+          headers:
+            Location:
+              schema: { type: string, example: /api/redirect/2 }
+        '400': { $ref: '#/components/responses/ValidationError' }
+  /rate-limited:
+    get:
+      tags: [HTTP helpers]
+      summary: A rate-limited endpoint
+      description: |
+        Allows `RATE_LIMIT_MAX` requests (default 5) per client IP per
+        `RATE_LIMIT_WINDOW_SECONDS` (default 10). Every answer carries the IETF `RateLimit` and
+        `RateLimit-Policy` headers. `POST /api/reset` clears the counters.
+      operationId: getRateLimited
+      responses:
+        '200':
+          description: Within the limit.
+          headers:
+            RateLimit: { $ref: '#/components/headers/RateLimit' }
+            RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, limit, remaining, resetAt]
+                properties:
+                  message: { type: string, example: Request allowed }
+                  limit: { type: integer, example: 5 }
+                  remaining: { type: integer, example: 4 }
+                  resetAt: { type: string, format: date-time, nullable: true }
+        '429':
+          description: Over the limit (`RATE_LIMITED`).
+          headers:
+            Retry-After:
+              description: Seconds until the window resets.
+              schema: { type: integer, example: 10 }
+            RateLimit: { $ref: '#/components/headers/RateLimit' }
+            RateLimit-Policy: { $ref: '#/components/headers/RateLimit-Policy' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                error:
+                  code: RATE_LIMITED
+                  message: 'Too many requests: at most 5 every 10 seconds. See Retry-After.'
+                  details: []
+  /xml:
+    post:
+      tags: [HTTP helpers]
+      summary: XML in, XML out
+      description: |
+        Parses the XML body and answers with the request ID, root element name, number of
+        elements and the received document (attributes are kept). The answer is XML unless
+        `Accept` prefers `application/json`. Errors are JSON, like everywhere else: empty body
+        → 400 `EMPTY_BODY`; malformed XML, several root elements or external entities → 400
+        `INVALID_XML`; another Content-Type → 415.
+      operationId: postXml
+      parameters:
+        - name: Accept
+          in: header
+          schema:
+            { type: string, enum: [application/xml, application/json], default: application/xml }
+      requestBody:
+        required: true
+        content:
+          application/xml:
+            schema: { $ref: '#/components/schemas/XmlUserExample' }
+          text/xml:
+            schema: { $ref: '#/components/schemas/XmlUserExample' }
+      responses:
+        '200':
+          description: The parsed document.
+          content:
+            application/xml:
+              schema: { type: string }
+              example: |
+                <?xml version="1.0" encoding="UTF-8"?>
+                <response>
+                  <requestId>2f1c8a3e-5d4b-4f6a-9e7d-1a2b3c4d5e6f</requestId>
+                  <rootElement>user</rootElement>
+                  <elementCount>5</elementCount>
+                  <received>
+                    <user id="7">
+                      <name>Ann</name>
+                      <tags>
+                        <tag>a</tag>
+                        <tag>b</tag>
+                      </tags>
+                    </user>
+                  </received>
+                </response>
+            application/json:
+              schema:
+                type: object
+                required: [response]
+                properties:
+                  response:
+                    type: object
+                    properties:
+                      requestId: { type: string }
+                      rootElement: { type: string }
+                      elementCount: { type: integer }
+                      received:
+                        type: object
+                        description: The document as JSON; attributes are prefixed with `@_`.
+              example:
+                response:
+                  requestId: 2f1c8a3e-5d4b-4f6a-9e7d-1a2b3c4d5e6f
+                  rootElement: user
+                  elementCount: 5
+                  received:
+                    user: { name: Ann, tags: { tag: [a, b] }, '@_id': '7' }
+        '400':
+          description: Empty body or invalid XML.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                error:
+                  code: INVALID_XML
+                  message: Request body is not valid XML
+                  details:
+                    - message: "Expected closing tag 'b' (opened in line 1, col 4) instead of closing tag 'a'. (line 1, column 7)"
+        '415':
+          description: The body is not `application/xml` or `text/xml`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /schema/users:
+    get:
+      tags: [HTTP helpers]
+      summary: JSON Schema for the user list
+      description: |
+        A draft-07 JSON Schema for the body of `GET /api/users`. A single user
+        (`GET /api/users/{id}`) matches `#/definitions/user`. In Postman:
+        `pm.response.to.have.jsonSchema(schema)`.
+      operationId: getUsersSchema
+      responses:
+        '200':
+          description: The schema.
+          content:
+            application/schema+json:
+              schema:
+                type: object
+                properties:
+                  $schema: { type: string, example: 'http://json-schema.org/draft-07/schema#' }
+                  definitions: { type: object }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: The `accessToken` from `POST /api/auth/login` or `/api/auth/refresh` (15 minutes).
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: testlab.sid
+      description: Session cookie set by `POST /api/auth/login`. Browsers send it automatically.
+    apiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: 'Default key: `testlab-api-key` (set `API_KEY` to change it).'
+    basicAuth:
+      type: http
+      scheme: basic
+      description: Any user account's email and password, e.g. `user@testlab.dev` / `User123!`.
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      description: A positive integer. A non-numeric value is 400.
+      schema: { type: integer, minimum: 1 }
+      example: 1
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 10 }
+    IfNoneMatch:
+      name: If-None-Match
+      in: header
+      description: An ETag from an earlier response; answers 304 if nothing changed.
+      schema: { type: string, example: 'W/"1a2-abc123"' }
+
+  headers:
+    X-Total-Count:
+      description: Total number of items matching the filters.
+      schema: { type: integer, example: 50 }
+    Location:
+      description: URL of the created resource.
+      schema: { type: string, example: /api/products/51 }
+    ETag:
+      description: Weak entity tag; send it in `If-None-Match`.
+      schema: { type: string, example: 'W/"1a2-abc123"' }
+    RateLimit:
+      description: Remaining requests and seconds until reset (IETF draft 8).
+      schema: { type: string, example: '"testlab"; r=4; t=10' }
+    RateLimit-Policy:
+      description: The quota and window (IETF draft 8).
+      schema: { type: string, example: '"testlab"; q=5; w=10' }
+
+  requestBodies:
+    EchoBody:
+      required: false
+      content:
+        application/json:
+          schema: {}
+          example: { hello: world, numbers: [1, 2, 3] }
+        application/x-www-form-urlencoded:
+          schema:
+            type: object
+            additionalProperties: { type: string }
+          example: { a: '1', b: '2' }
+        text/plain:
+          schema: { type: string }
+          example: hello
+        application/octet-stream:
+          schema: { type: string, format: binary }
+
+  responses:
+    Echo:
+      description: What the server received.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [method, url, path, query, headers, cookies, bodyType, body, requestId]
+            properties:
+              method: { type: string, example: POST }
+              url: { type: string, example: '/api/echo?a=1' }
+              path: { type: string, example: /echo }
+              query:
+                type: object
+                additionalProperties: {}
+              headers:
+                type: object
+                additionalProperties: {}
+              cookies:
+                type: object
+                additionalProperties: { type: string }
+              bodyType:
+                type: string
+                nullable: true
+                enum: [json, form, text, base64, null]
+              body:
+                description: Parsed JSON or form object, a string for text, base64 for bytes, or null.
+              requestId: { type: string }
+          example:
+            method: POST
+            url: '/api/echo?a=1'
+            path: /echo
+            query: { a: '1' }
+            headers: { host: 'localhost:3000', content-type: application/json }
+            cookies: {}
+            bodyType: json
+            body: { hello: world }
+            requestId: 2f1c8a3e-5d4b-4f6a-9e7d-1a2b3c4d5e6f
+    NotModified:
+      description: Not modified since the ETag in `If-None-Match`. No body.
+    ValidationError:
+      description: Malformed request (`VALIDATION_ERROR`, `INVALID_JSON`, ...), with one detail per problem.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error:
+              code: VALIDATION_ERROR
+              message: Request validation failed
+              details:
+                - { field: email, message: Must be a valid email address }
+                - { field: password, message: Must be at least 8 characters }
+    Unauthorized:
+      description: Not logged in, or the token is invalid or expired.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: { code: UNAUTHORIZED, message: Log in or send a Bearer token, details: [] }
+    Forbidden:
+      description: Logged in but not allowed (wrong role or someone else's resource).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: { code: FORBIDDEN, message: 'Requires role: admin', details: [] }
+    NotFound:
+      description: No such resource.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: { code: NOT_FOUND, message: Product 999 not found, details: [] }
+    Conflict:
+      description: Duplicate value or a change the current state doesn't allow (`EMAIL_TAKEN`, `SKU_TAKEN`, `PRODUCT_IN_USE`, `CANNOT_DELETE_SELF`).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error:
+              code: SKU_TAKEN
+              message: A product with SKU ELE-0001 already exists
+              details: [{ field: sku, message: Already in use }]
+    InvalidTransition:
+      description: The order's current status doesn't allow this change (`INVALID_STATUS_TRANSITION`).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error:
+              code: INVALID_STATUS_TRANSITION
+              message: Cannot change an order from shipped to cancelled
+              details: [{ field: status, message: 'Allowed from shipped: none' }]
+    Unprocessable:
+      description: Well-formed but breaks a business rule (`INVALID_PRICE_RANGE`, `UNPROCESSABLE_ORDER`).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error:
+              code: UNPROCESSABLE_ORDER
+              message: The order cannot be fulfilled
+              details:
+                [{ field: items.0.quantity, message: 'Only 54 of "Wireless Headphones" in stock' }]
+    Locked:
+      description: The account is locked (`ACCOUNT_LOCKED`).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error:
+              code: ACCOUNT_LOCKED
+              message: This account is locked. Reset the database to unlock it.
+              details: []
+
+  schemas:
+    XmlUserExample:
+      description: |
+        Any well-formed XML document with one root element is accepted. This schema only
+        describes the example document (Swagger UI builds its XML example from it).
+      type: object
+      xml: { name: user }
+      properties:
+        id: { type: integer, example: 7, xml: { attribute: true } }
+        name: { type: string, example: Ann }
+        tags:
+          type: array
+          xml: { wrapped: true }
+          items: { type: string, example: a, xml: { name: tag } }
+    StatusMessage:
+      type: object
+      required: [status, message]
+      properties:
+        status: { type: integer, example: 201 }
+        message: { type: string, example: Created }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, details]
+          properties:
+            code: { type: string, example: VALIDATION_ERROR }
+            message: { type: string }
+            details:
+              type: array
+              items:
+                type: object
+                required: [message]
+                properties:
+                  field: { type: string, example: email }
+                  message: { type: string }
+    Pagination:
+      type: object
+      required: [page, limit, total, totalPages]
+      properties:
+        page: { type: integer, example: 1 }
+        limit: { type: integer, example: 10 }
+        total: { type: integer, example: 50 }
+        totalPages: { type: integer, example: 5 }
+    Email:
+      type: string
+      format: email
+      maxLength: 254
+    Password:
+      type: string
+      minLength: 8
+      maxLength: 128
+      description: At least 8 characters with a letter and a digit.
+      example: Secret123
+    Name:
+      type: string
+      minLength: 1
+      maxLength: 100
+    Role:
+      type: string
+      enum: [admin, user]
+      default: user
+    User:
+      type: object
+      required: [id, email, firstName, lastName, role, isLocked, createdAt, updatedAt]
+      properties:
+        id: { type: integer, example: 2 }
+        email: { type: string, format: email, example: user@testlab.dev }
+        firstName: { type: string, example: Uma }
+        lastName: { type: string, example: User }
+        role: { $ref: '#/components/schemas/Role' }
+        isLocked: { type: boolean, example: false }
+        createdAt: { type: string, format: date-time, example: '2026-01-02T09:00:00.000Z' }
+        updatedAt: { type: string, format: date-time, example: '2026-01-02T09:00:00.000Z' }
+    AdminUser:
+      description: A user as admins see it, with the failed-login counter.
+      allOf:
+        - $ref: '#/components/schemas/User'
+        - type: object
+          required: [failedLoginAttempts]
+          properties:
+            failedLoginAttempts: { type: integer, example: 0 }
+    UserReplace:
+      type: object
+      required: [email, firstName, lastName, role, isLocked]
+      properties:
+        email: { $ref: '#/components/schemas/Email' }
+        password: { $ref: '#/components/schemas/Password' }
+        firstName: { $ref: '#/components/schemas/Name' }
+        lastName: { $ref: '#/components/schemas/Name' }
+        role: { type: string, enum: [admin, user] }
+        isLocked: { type: boolean }
+    UserPatch:
+      type: object
+      minProperties: 1
+      properties:
+        email: { $ref: '#/components/schemas/Email' }
+        password: { $ref: '#/components/schemas/Password' }
+        firstName: { $ref: '#/components/schemas/Name' }
+        lastName: { $ref: '#/components/schemas/Name' }
+        role: { type: string, enum: [admin, user] }
+        isLocked: { type: boolean }
+    TokenResponse:
+      type: object
+      required: [accessToken, refreshToken, tokenType, expiresIn, user]
+      properties:
+        accessToken:
+          { type: string, description: JWT, example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9... }
+        refreshToken: { type: string, example: _f5AdCSM1En2-OjSMc2NBGWMt3MyTi0C-HK1NfHxFvw }
+        tokenType: { type: string, enum: [Bearer] }
+        expiresIn: { type: integer, description: Access-token lifetime in seconds., example: 900 }
+        user: { $ref: '#/components/schemas/User' }
+    Category:
+      type: string
+      enum: [Electronics, Books, Home, Clothing, Sports]
+    Product:
+      type: object
+      required:
+        [
+          id,
+          sku,
+          name,
+          description,
+          category,
+          price,
+          stock,
+          inStock,
+          rating,
+          image,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        id: { type: integer, example: 1 }
+        sku: { type: string, example: ELE-0001 }
+        name: { type: string, example: Wireless Headphones }
+        description: { type: string }
+        category: { $ref: '#/components/schemas/Category' }
+        price: { type: number, example: 181.99 }
+        stock: { type: integer, example: 54 }
+        inStock: { type: boolean, example: true }
+        rating: { type: number, minimum: 0, maximum: 5, example: 4.7 }
+        image: { type: string, example: /img/products/electronics.svg }
+        createdAt: { type: string, format: date-time, example: '2026-01-01T15:00:00.000Z' }
+        updatedAt: { type: string, format: date-time, example: '2026-01-01T15:00:00.000Z' }
+    ProductInput:
+      type: object
+      required: [sku, name, category, price, stock]
+      properties:
+        sku: { type: string, pattern: '^[A-Z0-9-]{3,20}$', example: ELE-9001 }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: string, maxLength: 2000, default: '' }
+        category: { $ref: '#/components/schemas/Category' }
+        price:
+          { type: number, minimum: 0, maximum: 1000000, description: At most 2 decimal places. }
+        stock: { type: integer, minimum: 0 }
+        rating: { type: number, minimum: 0, maximum: 5, default: 0 }
+        image: { type: string, maxLength: 500, description: Defaults to the category image. }
+    ProductPatch:
+      type: object
+      minProperties: 1
+      properties:
+        sku: { type: string, pattern: '^[A-Z0-9-]{3,20}$' }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: string, maxLength: 2000 }
+        category: { $ref: '#/components/schemas/Category' }
+        price: { type: number, minimum: 0, maximum: 1000000 }
+        stock: { type: integer, minimum: 0 }
+        rating: { type: number, minimum: 0, maximum: 5 }
+        image: { type: string, maxLength: 500 }
+    OrderStatus:
+      type: string
+      enum: [pending, paid, shipped, cancelled]
+    Shipping:
+      type: object
+      required: [name, address, city, zip, country]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200, example: Uma User }
+        address: { type: string, minLength: 1, maxLength: 200, example: 59 Main St }
+        city: { type: string, minLength: 1, maxLength: 200, example: Warsaw }
+        zip: { type: string, minLength: 1, maxLength: 20, example: 00-001 }
+        country: { type: string, minLength: 1, maxLength: 200, example: Poland }
+    OrderInput:
+      type: object
+      required: [items, shipping]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: object
+            required: [productId, quantity]
+            properties:
+              productId: { type: integer, minimum: 1 }
+              quantity: { type: integer, minimum: 1, maximum: 99 }
+        shipping: { $ref: '#/components/schemas/Shipping' }
+    Order:
+      type: object
+      required: [id, userId, status, total, shipping, items, createdAt, updatedAt]
+      properties:
+        id: { type: integer, example: 1 }
+        userId: { type: integer, example: 2 }
+        status: { $ref: '#/components/schemas/OrderStatus' }
+        total: { type: number, example: 676.95 }
+        shipping: { $ref: '#/components/schemas/Shipping' }
+        items:
+          type: array
+          items:
+            type: object
+            required: [productId, productName, quantity, unitPrice, lineTotal]
+            properties:
+              productId: { type: integer, example: 22 }
+              productName: { type: string, example: Desk Lamp }
+              quantity: { type: integer, example: 3 }
+              unitPrice: { type: number, example: 36.99 }
+              lineTotal: { type: number, example: 110.97 }
+        createdAt: { type: string, format: date-time, example: '2026-01-31T09:00:00.000Z' }
+        updatedAt: { type: string, format: date-time, example: '2026-01-31T09:00:00.000Z' }
+    File:
+      type: object
+      required: [id, name, mimeType, size, userId, url, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, example: notes.txt }
+        mimeType: { type: string, example: text/plain }
+        size: { type: integer, description: Bytes., example: 1024 }
+        userId:
+          type: integer
+          nullable: true
+          description: The uploader, or null for an anonymous upload.
+        url: { type: string, example: /api/files/1b4e28ba-2fa1-11d2-883f-0016d3cca427 }
+        createdAt: { type: string, format: date-time }

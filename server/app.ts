@@ -7,6 +7,7 @@ import { requirePageSession, sessionMiddleware } from './middleware/auth.js';
 import { requestId } from './middleware/requestId.js';
 import { createAdminRouter } from './routes/admin.js';
 import { createAuthRouter } from './routes/auth.js';
+import { createDocsRouter } from './routes/docs.js';
 import { createDownloadRouter } from './routes/download.js';
 import { createFilesRouter } from './routes/files.js';
 import { healthRouter } from './routes/health.js';
@@ -50,6 +51,7 @@ export function createApp(db: Database) {
   app.use('/api', createFilesRouter(db));
   app.use('/api', createDownloadRouter(db));
   app.use('/api', apiNotFound);
+  app.use('/api-docs', createDocsRouter());
 
   // Pages that need a logged-in session; checked before static files are served.
   app.get('/pages/dashboard.html', requirePageSession(db));

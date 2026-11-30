@@ -260,7 +260,9 @@ export function createTestingRouter(db: Database) {
     const check = XMLValidator.validate(text);
     if (check !== true) {
       const { msg, line, col } = check.err;
-      throw invalidXml(`${msg} (line ${line}, column ${col})`);
+      throw invalidXml(
+        col === undefined ? `${msg} (line ${line})` : `${msg} (line ${line}, column ${col})`,
+      );
     }
 
     let parsed: Record<string, unknown>;

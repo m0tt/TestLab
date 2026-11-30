@@ -20,7 +20,7 @@ Choices made: **Node + Express + TypeScript** backend, **vanilla HTML/CSS/JS** f
 | M3 | Core API: users, products, orders | [x] |
 | M4 | Files API | [x] |
 | M5 | Testing-helper API | [x] |
-| M6 | API documentation (OpenAPI + Swagger UI) | [ ] |
+| M6 | API documentation (OpenAPI + Swagger UI) | [x] |
 | M7 | Frontend foundation (layout, styles, home page, Hard mode) | [ ] |
 | M8 | Pages: Login & Forms | [ ] |
 | M9 | Pages: Buttons, Drag & drop, Mouse & keyboard | [ ] |
@@ -70,7 +70,7 @@ TestLab_AI_ver2/
 │  ├─ middleware/          # auth, errors, requestId (delay, rateLimit in M5)
 │  ├─ uploads.ts           # on-disk storage for uploaded files
 │  ├─ routes/              # health, testing, auth, admin, users, products, orders, files, download
-│  └─ openapi.yaml         (M6)
+│  └─ openapi.yaml         # OpenAPI spec served at /api-docs (M6)
 ├─ public/
 │  ├─ index.html           # home page and catalogue of all pages
 │  ├─ css/                 # base.css, components.css (M7)
@@ -164,9 +164,17 @@ TestLab_AI_ver2/
 
 **Done when:** each helper behaves as described when called with curl.
 
-## M6 — API documentation  [ ]
-- [ ] `server/openapi.yaml` covering M2–M5, with examples and security schemes
-- [ ] Swagger UI at `/api-docs`; raw spec at `/api-docs/openapi.yaml`
+## M6 — API documentation  [x]
+- [x] `server/openapi.yaml` covering M2–M5, with examples and security schemes
+- [x] Swagger UI at `/api-docs`; raw spec at `/api-docs/openapi.yaml`
+
+**Decisions made while building:**
+- OpenAPI 3.0.3 (the version every tool imports cleanly). The server URL is `http://localhost:{port}/api` (default port 3000), so the paths are `/products`, `/orders`, ... and Postman's `baseUrl` variable already includes `/api`. In Swagger UI a "This server" entry (`/api`) comes first, so "Try it out" works on whatever host and port served the page.
+- Security schemes: `bearerAuth` (JWT), `cookieAuth` (`testlab.sid`), `apiKeyAuth` (`X-API-Key`), `basicAuth`. Endpoints are public unless they list their own security. Logging in through "Try it out" sets the cookie, so protected endpoints work in Swagger UI without pasting a token.
+- Swagger UI's assets come from the `swagger-ui-dist` package (no CDN) and it keeps authorisations across reloads. The spec is also served as JSON at `/api-docs/openapi.json`.
+- Postman: import `http://localhost:3000/api-docs/openapi.yaml` and pick "Folder organization: Tags" to get one folder per area (Testing, Auth, Admin, Users, Products, Orders, Files, HTTP helpers).
+- The XML request body is described by a small XML-mapped schema, because Swagger UI builds XML examples from the schema and ignores string examples.
+- Checked with Redocly lint and swagger-parser (valid), and the Postman converter (49 requests). Real responses were validated against the response schemas.
 
 **Done when:** "Try it out" works in Swagger UI, and Postman imports the spec without errors.
 
