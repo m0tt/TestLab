@@ -16,7 +16,7 @@ Choices made: **Node + Express + TypeScript** backend, **vanilla HTML/CSS/JS** f
 |---|---|---|
 | M0 | Project setup | [x] |
 | M1 | Database & seed data | [x] |
-| M2 | Authentication | [ ] |
+| M2 | Authentication | [x] |
 | M3 | Core API: users, products, orders | [ ] |
 | M4 | Files API | [ ] |
 | M5 | Testing-helper API | [ ] |
@@ -50,7 +50,7 @@ Choices made: **Node + Express + TypeScript** backend, **vanilla HTML/CSS/JS** f
 
 **Tools used during the build**
 - The `frontend-design` skill is loaded at the start of M7 to set the site's visual style.
-- Only two Markdown files are created: `docs/plan.md` (this plan) and `README.md`.
+- Only three Markdown files are created: `docs/plan.md` (this plan), `README.md` and `CLAUDE.md` (working notes for Claude Code).
 
 ## Project structure
 ```
@@ -96,12 +96,13 @@ TestLab_AI_ver2/
 
 **Done when:** reset brings back exactly the seeded rows, even after changes.
 
-## M2 — Authentication  [ ]
-- [ ] `POST /api/auth/register`, `/login` (JWT + refresh token), `/refresh`, `/logout`, `GET /api/auth/me`
-- [ ] Cookie session for the UI, with a protected `/pages/dashboard.html`
-- [ ] Account locks after 3 failed logins; "remember me" sets a longer cookie
-- [ ] `X-API-Key` on `/api/admin/*`; Basic auth on `GET /api/basic-auth`
-- [ ] Roles: admin vs user (403 when not allowed)
+## M2 — Authentication  [x]
+- [x] `POST /api/auth/register`, `/login` (JWT + refresh token), `/refresh`, `/logout`, `GET /api/auth/me`
+- [x] Cookie session for the UI, with a protected `/pages/dashboard.html`
+- [x] Account locks after 3 failed logins; "remember me" sets a longer cookie
+- [x] `X-API-Key` on `/api/admin/*`; Basic auth on `GET /api/basic-auth`
+- [x] Roles: admin vs user (403 when not allowed)
+- [x] zod validation brought forward from M3 for the auth bodies (`server/validation.ts`, reused by M3)
 
 **Done when:** each auth type returns 401 without credentials and 200 with them, and the locked account is refused.
 

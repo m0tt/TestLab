@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dashboard · TestLab</title>
+  </head>
+  <body>
+    <!-- Placeholder from M2: proves the session guard works. The styled page arrives in M7/M8. -->
+    <main>
+      <h1 data-testid="page-title">Dashboard</h1>
+      <p>
+        This page needs a logged-in session. Without one, the server redirects you to the login
+        page.
+      </p>
+      <p data-testid="dashboard-welcome" data-hook="welcome">Loading…</p>
+      <button type="button" data-testid="logout-button" data-hook="logout">Log out</button>
+      <p><a href="/" data-testid="home-link">Back to home</a></p>
+    </main>
+    <script type="module">
+      const welcome = document.querySelector('[data-hook="welcome"]');
+      const logout = document.querySelector('[data-hook="logout"]');
+
+      const res = await fetch('/api/auth/me', { credentials: 'same-origin' });
+      if (res.ok) {
+        const { user } = await res.json();
+        welcome.textContent = `Logged in as ${user.firstName} ${user.lastName} (${user.email}, ${user.role})`;
+      } else {
+        welcome.textContent = 'Your session has ended.';
+      }
+
+      logout.addEventListener('click', async () => {
+        await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+        location.assign('/pages/login.html');
+      });
+    </script>
+  </body>
+</html>
