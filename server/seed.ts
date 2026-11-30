@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import type { Database } from 'better-sqlite3';
 import { TABLES } from './db.js';
+import { clearUploads } from './uploads.js';
 
 /**
  * Seed data is fully deterministic: fixed timestamps and a seeded random generator,
@@ -191,7 +192,10 @@ export function isEmpty(db: Database): boolean {
   return row.n === 0;
 }
 
-/** Wipes every table, resets auto-increment IDs and inserts the seed data in one transaction. */
+/**
+ * Wipes every table, resets auto-increment IDs and inserts the seed data in one transaction,
+ * then deletes the stored uploads (the seed has no files).
+ */
 export function resetDatabase(db: Database): SeedCounts {
   const run = db.transaction((): SeedCounts => {
     for (const table of TABLES) db.prepare(`DELETE FROM ${table}`).run();
@@ -302,5 +306,7 @@ export function resetDatabase(db: Database): SeedCounts {
     };
   });
 
-  return run();
+  const counts = run();
+  clearUploads();
+  return counts;
 }

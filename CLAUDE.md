@@ -23,20 +23,21 @@ npm run format     # prettier --write
 npm run typecheck
 ```
 
-Before calling a module done, run `npm run lint && npm run typecheck && npm run build`, then exercise the new endpoints/pages against the running server (curl or a browser). For throwaway checks, run with `DB_FILE=<scratch path>` and a non-default `PORT` so the dev DB is untouched. The server seeds itself on start (bcrypt is slow), so wait for `/api/health` before sending requests. The user may have `npm run dev` running on port 3000; don't kill it. To stop a scratch server, match `pkill -f '^node dist/index'` (a bare `pkill -f "node dist/index.js"` also kills the calling shell).
+Before calling a module done, run `npm run lint && npm run typecheck && npm run build`, then exercise the new endpoints/pages against the running server (curl or a browser). For throwaway checks, run with `DB_FILE=<scratch path>` (uploads then go next to it) and a non-default `PORT` so the dev DB is untouched. The server seeds itself on start (bcrypt is slow), so wait for `/api/health` before sending requests. The user may have `npm run dev` running on port 3000; don't kill it. To stop a scratch server, match `pkill -f '^node dist/index'` (a bare `pkill -f "node dist/index.js"` also kills the calling shell).
 
 ## Architecture
 
 - `server/index.ts`: entry point; opens the DB, seeds if empty, starts listening.
 - `server/app.ts`: `createApp(db)` builds the Express app. Mount new routers here under `/api`, **before** `apiNotFound`.
-- `server/config.ts`: all env-driven settings (`PORT`, `DB_FILE`, secrets, `API_KEY`, token lifetimes, `maxFailedLogins`). Read config from here, never from `process.env` directly; add new settings to `.env.example` too.
+- `server/config.ts`: all env-driven settings (`PORT`, `DB_FILE`, `UPLOAD_DIR`, `MAX_UPLOAD_BYTES`, secrets, `API_KEY`, token lifetimes, `maxFailedLogins`). Read config from here, never from `process.env` directly; add new settings to `.env.example` too.
 - `server/db.ts`: schema (`CREATE TABLE IF NOT EXISTS`) and `TABLES` delete order. There are no migrations: change the schema here and run `npm run seed`. A new table must also be added to `TABLES`.
-- `server/seed.ts`: deterministic seed data and `resetDatabase()`; `seed-cli.ts` backs `npm run seed`.
+- `server/seed.ts`: deterministic seed data and `resetDatabase()` (also clears stored uploads); `seed-cli.ts` backs `npm run seed`.
+- `server/uploads.ts`: on-disk upload storage (UUID-named files in `config.uploadDir`, by default `uploads/` next to the DB file).
 - `server/auth.ts`: `verifyCredentials` (lockout rules), JWT and refresh-token helpers, `UserRow`, `toPublicUser`, `findUserById/ByEmail`.
 - `server/validation.ts`: `parse(schema, data)`, `parseId(req.params)`, `nonEmpty(schema)` for PATCH, shared field rules, `toCents`/`toPrice`.
 - `server/listing.ts`: list-endpoint helpers (`listQuery`, `orderBy`, `sendPage`, `searchQuery`, `booleanQuery`, `likePattern`).
-- `server/routes/*.ts`: one router per area (`health`, `testing`, `auth`, `admin`, `users`, `products`, `orders`). Routers that need the DB are factories: `createXRouter(db)`.
-- `server/middleware/`: `requestId`, `errors` (`ApiError`, `apiNotFound`, `errorHandler`), `auth` (`sessionMiddleware`, `requireAuth(db)`, `requireRole(...)`, `requireApiKey`, `requirePageSession(db)`). Rate limiting and delays go here as they arrive.
+- `server/routes/*.ts`: one router per area (`health`, `testing`, `auth`, `admin`, `users`, `products`, `orders`, `files`, `download`). Routers that need the DB are factories: `createXRouter(db)`.
+- `server/middleware/`: `requestId`, `errors` (`ApiError`, `apiNotFound`, `errorHandler`), `auth` (`sessionMiddleware`, `requireAuth(db)`, `optionalAuth(db)`, `requireRole(...)`, `requireApiKey`, `requirePageSession(db)`). Rate limiting and delays go here as they arrive.
 - `public/`: static frontend served as-is. Vanilla HTML/CSS/ES modules, no build step. `pages/dashboard.html` is an M2 placeholder; protected pages get a `requirePageSession` guard in `app.ts` before `express.static`, which redirects to `/pages/login.html?next=…`.
 
 ## Conventions

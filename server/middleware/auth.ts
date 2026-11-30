@@ -1,6 +1,6 @@
 import session from 'express-session';
 import type { Database } from 'better-sqlite3';
-import type { RequestHandler } from 'express';
+import type { Request, RequestHandler } from 'express';
 import { accountLocked, findUserById, verifyAccessToken, type UserRow } from '../auth.js';
 import { config } from '../config.js';
 import { ApiError } from './errors.js';
@@ -33,33 +33,46 @@ export const sessionMiddleware = session({
 });
 
 /**
- * Accepts either `Authorization: Bearer <jwt>` or the session cookie. If an Authorization header
- * is sent it must be valid; the cookie is not used as a fallback. The user is always reloaded
- * from the DB, so a deleted or locked user (or a DB reset) takes effect immediately.
+ * Finds the logged-in user from `Authorization: Bearer <jwt>` or the session cookie.
+ * Returns undefined when neither is sent. If an Authorization header is sent it must be valid;
+ * the cookie is not used as a fallback. The user is always reloaded from the DB, so a deleted
+ * or locked user (or a DB reset) takes effect immediately.
  */
+function authenticate(db: Database, req: Request): UserRow | undefined {
+  const header = req.get('Authorization');
+  let userId: number | undefined;
+
+  if (header) {
+    const [scheme, token] = header.split(' ');
+    if (scheme !== 'Bearer' || !token) {
+      throw new ApiError(401, 'INVALID_TOKEN', 'Authorization header must be "Bearer <token>"');
+    }
+    userId = verifyAccessToken(token);
+  } else {
+    userId = req.session.userId;
+    if (userId === undefined) return undefined;
+  }
+
+  const user = findUserById(db, userId);
+  if (!user) throw new ApiError(401, 'UNAUTHORIZED', 'User no longer exists');
+  if (user.is_locked) throw accountLocked();
+  return user;
+}
+
+/** Accepts a Bearer token or the session cookie (see `authenticate`); 401 without either. */
 export function requireAuth(db: Database): RequestHandler {
   return (req, _res, next) => {
-    const header = req.get('Authorization');
-    let userId: number | undefined;
-
-    if (header) {
-      const [scheme, token] = header.split(' ');
-      if (scheme !== 'Bearer' || !token) {
-        throw new ApiError(401, 'INVALID_TOKEN', 'Authorization header must be "Bearer <token>"');
-      }
-      userId = verifyAccessToken(token);
-    } else {
-      userId = req.session.userId;
-    }
-
-    if (userId === undefined) {
-      throw new ApiError(401, 'UNAUTHORIZED', 'Log in or send a Bearer token');
-    }
-    const user = findUserById(db, userId);
-    if (!user) throw new ApiError(401, 'UNAUTHORIZED', 'User no longer exists');
-    if (user.is_locked) throw accountLocked();
-
+    const user = authenticate(db, req);
+    if (!user) throw new ApiError(401, 'UNAUTHORIZED', 'Log in or send a Bearer token');
     req.user = user;
+    next();
+  };
+}
+
+/** Like `requireAuth`, but anonymous requests pass through with `req.user` unset. */
+export function optionalAuth(db: Database): RequestHandler {
+  return (req, _res, next) => {
+    req.user = authenticate(db, req);
     next();
   };
 }

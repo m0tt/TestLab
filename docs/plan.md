@@ -18,7 +18,7 @@ Choices made: **Node + Express + TypeScript** backend, **vanilla HTML/CSS/JS** f
 | M1 | Database & seed data | [x] |
 | M2 | Authentication | [x] |
 | M3 | Core API: users, products, orders | [x] |
-| M4 | Files API | [ ] |
+| M4 | Files API | [x] |
 | M5 | Testing-helper API | [ ] |
 | M6 | API documentation (OpenAPI + Swagger UI) | [ ] |
 | M7 | Frontend foundation (layout, styles, home page, Hard mode) | [ ] |
@@ -68,7 +68,8 @@ TestLab_AI_ver2/
 │  ├─ validation.ts        # zod parse() helper and shared field rules
 │  ├─ listing.ts           # pagination, sorting and search helpers for list endpoints
 │  ├─ middleware/          # auth, errors, requestId (delay, rateLimit in M5)
-│  ├─ routes/              # health, testing, auth, admin, users, products, orders (files in M4)
+│  ├─ uploads.ts           # on-disk storage for uploaded files
+│  ├─ routes/              # health, testing, auth, admin, users, products, orders, files, download
 │  └─ openapi.yaml         (M6)
 ├─ public/
 │  ├─ index.html           # home page and catalogue of all pages
@@ -131,9 +132,17 @@ TestLab_AI_ver2/
 
 **Done when:** every endpoint answers with the right status codes for success, validation errors, not found (404) and forbidden (403).
 
-## M4 — Files API  [ ]
-- [ ] `POST /api/files` (multipart, type and size limits → 413/415), `GET /api/files/:id` (download), `DELETE /api/files/:id`
-- [ ] Generated downloads: `/api/download/report.csv`, `.pdf`, `.txt`
+## M4 — Files API  [x]
+- [x] `POST /api/files` (multipart, type and size limits → 413/415), `GET /api/files/:id` (download), `DELETE /api/files/:id`
+- [x] Generated downloads: `/api/download/report.csv`, `.pdf`, `.txt`
+
+**Decisions made while building:**
+- Upload needs no login; a logged-in upload records the owner (`userId`). Files go in the multipart field `file`, 1–5 per request. The answer is always `201 { data: [file, …] }`; `Location` is set when exactly one file was sent. One bad file rejects the whole request and nothing is stored.
+- Allowed: `.txt .csv .json .pdf .png .jpg .jpeg .gif .webp`. An unknown extension, or a declared Content-Type that doesn't match the extension, gives `415 UNSUPPORTED_FILE_TYPE`; a non-multipart body gives `415 UNSUPPORTED_MEDIA_TYPE`. `application/octet-stream` is accepted as "type unknown" (curl sends it) and stored with the extension's usual type. Over `MAX_UPLOAD_BYTES` (default 5 MB) per file gives `413 FILE_TOO_LARGE`; an empty file, no file, a wrong field name or more than 5 files give 400.
+- File IDs are UUIDs; a malformed ID is 400, an unknown one 404. Anyone with the ID can download; `?inline=true` switches `Content-Disposition` to inline. Downloads support ETag and Range.
+- Deleting an owned file needs the owner or an admin (401 anonymous, 403 another user); an anonymous upload can be deleted by anyone with its ID.
+- Files are stored on disk in an `uploads` folder next to the DB file (`UPLOAD_DIR` overrides). `POST /api/reset` and `npm run seed` delete them; the seed has no files.
+- The reports are public and built from the current products with no timestamps, so after a reset they are byte-identical on every request (CSV: one row per product; TXT: per-category inventory summary; PDF: product table).
 
 **Done when:** an upload followed by a download returns the identical file, and an oversize file returns 413.
 

@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import os from 'node:os';
 import path from 'node:path';
 
 /** Project root: one level above this file in both `server/` (dev) and `dist/` (build). */
@@ -9,9 +10,26 @@ function resolveDbFile(value: string | undefined): string {
   return file === ':memory:' ? file : path.resolve(ROOT_DIR, file);
 }
 
+/**
+ * Uploaded files are kept on disk next to the database (`data/uploads` by default), so a scratch
+ * DB gets its own folder. An in-memory DB uses a per-process temp folder.
+ */
+function resolveUploadDir(value: string | undefined, dbFile: string): string {
+  if (value) return path.resolve(ROOT_DIR, value);
+  if (dbFile === ':memory:') return path.join(os.tmpdir(), `testlab-uploads-${process.pid}`);
+  return path.join(path.dirname(dbFile), 'uploads');
+}
+
+const dbFile = resolveDbFile(process.env.DB_FILE);
+
 export const config = {
   port: Number(process.env.PORT ?? 3000),
-  dbFile: resolveDbFile(process.env.DB_FILE),
+  dbFile,
+  uploadDir: resolveUploadDir(process.env.UPLOAD_DIR, dbFile),
+  /** Largest accepted upload, per file. */
+  maxUploadBytes: Number(process.env.MAX_UPLOAD_BYTES ?? 5 * 1024 * 1024),
+  /** Most files accepted in one `POST /api/files` request. */
+  maxFilesPerUpload: 5,
   sessionSecret: process.env.SESSION_SECRET ?? 'change-me-session-secret',
   jwtSecret: process.env.JWT_SECRET ?? 'change-me-jwt-secret',
   apiKey: process.env.API_KEY ?? 'testlab-api-key',
