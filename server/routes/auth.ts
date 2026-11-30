@@ -16,18 +16,13 @@ import {
 import { config } from '../config.js';
 import { ApiError } from '../middleware/errors.js';
 import { SESSION_COOKIE, requireAuth, requireRole } from '../middleware/auth.js';
-import { parse } from '../validation.js';
+import { emailField, nameField, parse, passwordField } from '../validation.js';
 
 const registerSchema = z.object({
-  email: z.email('Must be a valid email address').max(254),
-  password: z
-    .string()
-    .min(8, 'Must be at least 8 characters')
-    .max(128, 'Must be at most 128 characters')
-    .regex(/[A-Za-z]/, 'Must contain a letter')
-    .regex(/\d/, 'Must contain a digit'),
-  firstName: z.string().trim().min(1, 'Is required').max(100),
-  lastName: z.string().trim().min(1, 'Is required').max(100),
+  email: emailField,
+  password: passwordField,
+  firstName: nameField,
+  lastName: nameField,
 });
 
 const loginSchema = z.object({

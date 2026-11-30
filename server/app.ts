@@ -8,7 +8,10 @@ import { requestId } from './middleware/requestId.js';
 import { createAdminRouter } from './routes/admin.js';
 import { createAuthRouter } from './routes/auth.js';
 import { healthRouter } from './routes/health.js';
+import { createOrdersRouter } from './routes/orders.js';
+import { createProductsRouter } from './routes/products.js';
 import { createTestingRouter } from './routes/testing.js';
+import { createUsersRouter } from './routes/users.js';
 
 export function createApp(db: Database) {
   const app = express();
@@ -19,7 +22,7 @@ export function createApp(db: Database) {
     cors({
       origin: true,
       credentials: true,
-      exposedHeaders: ['X-Request-Id', 'ETag', 'Retry-After'],
+      exposedHeaders: ['X-Request-Id', 'ETag', 'Retry-After', 'X-Total-Count', 'Location'],
     }),
   );
   app.use(express.json({ limit: '1mb' }));
@@ -30,6 +33,9 @@ export function createApp(db: Database) {
   app.use('/api', createTestingRouter(db));
   app.use('/api', createAuthRouter(db));
   app.use('/api', createAdminRouter(db));
+  app.use('/api', createUsersRouter(db));
+  app.use('/api', createProductsRouter(db));
+  app.use('/api', createOrdersRouter(db));
   app.use('/api', apiNotFound);
 
   // Pages that need a logged-in session; checked before static files are served.

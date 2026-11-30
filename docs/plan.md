@@ -17,7 +17,7 @@ Choices made: **Node + Express + TypeScript** backend, **vanilla HTML/CSS/JS** f
 | M0 | Project setup | [x] |
 | M1 | Database & seed data | [x] |
 | M2 | Authentication | [x] |
-| M3 | Core API: users, products, orders | [ ] |
+| M3 | Core API: users, products, orders | [x] |
 | M4 | Files API | [ ] |
 | M5 | Testing-helper API | [ ] |
 | M6 | API documentation (OpenAPI + Swagger UI) | [ ] |
@@ -106,11 +106,11 @@ TestLab_AI_ver2/
 
 **Done when:** each auth type returns 401 without credentials and 200 with them, and the locked account is refused.
 
-## M3 — Core API: users, products, orders  [ ]
-- [ ] `users`: list (`page`, `limit`, `sort`, `q`), get, POST, PUT, PATCH, DELETE (admin only)
-- [ ] `products`: CRUD + filters (`category`, `minPrice`, `maxPrice`, `inStock`), ETag / `If-None-Match` → 304
-- [ ] `orders`: create, list own, get, cancel. Status flow pending → paid → shipped; an invalid change returns 409
-- [ ] zod validation on every body and query (400/422 with field details)
+## M3 — Core API: users, products, orders  [x]
+- [x] `users`: list (`page`, `limit`, `sort`, `q`), get, POST, PUT, PATCH, DELETE (admin only)
+- [x] `products`: CRUD + filters (`category`, `minPrice`, `maxPrice`, `inStock`), ETag / `If-None-Match` → 304
+- [x] `orders`: create, list own, get, cancel. Status flow pending → paid → shipped; an invalid change returns 409. Status changes via `PATCH /api/orders/:id/status` (shipping is admin only); `POST /api/orders/:id/cancel` restores stock
+- [x] zod validation on every body and query (400/422 with field details)
 
 **Done when:** every endpoint answers with the right status codes for success, validation errors, not found (404) and forbidden (403).
 

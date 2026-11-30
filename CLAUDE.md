@@ -32,6 +32,7 @@ Before calling a module done, run `npm run lint && npm run typecheck && npm run 
 - `server/config.ts`: all env-driven settings (`PORT`, `DB_FILE`, secrets, `API_KEY`). Read config from here, never from `process.env` directly.
 - `server/db.ts`: schema (`CREATE TABLE IF NOT EXISTS`) and `TABLES` delete order. There are no migrations: change the schema here and run `npm run seed`. A new table must also be added to `TABLES`.
 - `server/seed.ts`: deterministic seed data and `resetDatabase()`.
+- `server/listing.ts`: list-endpoint helpers (`listQuery`, `orderBy`, `sendPage`, `searchQuery`, `booleanQuery`, `likePattern`). Lists return `{ data, pagination }` plus `X-Total-Count`.
 - `server/routes/*.ts`: one router per area. Routers that need the DB are factories: `createXRouter(db)`.
 - `server/auth.ts`: credential checks with lockout, JWT and refresh-token helpers, `toPublicUser`.
 - `server/middleware/`: `requestId`, `errors` (`ApiError`, `apiNotFound`, `errorHandler`), `auth` (`sessionMiddleware`, `requireAuth(db)`, `requireRole(...)`, `requireApiKey`, `requirePageSession(db)`). Rate limiting and delays go here as they arrive.
@@ -42,7 +43,9 @@ Before calling a module done, run `npm run lint && npm run typecheck && npm run 
 **API**
 
 - Errors are always `{ error: { code, message, details[] } }`. Throw `new ApiError(status, 'UPPER_SNAKE_CODE', message, details)`; Express 5 forwards async throws, so no try/catch is needed in routes.
-- Validate every body and query with `zod` via `parse(schema, data)` from `server/validation.ts`; it maps issues to `details: [{ field, message }]`.
+- Validate every body and query with `zod` via `parse(schema, data)` from `server/validation.ts`; it maps issues to `details: [{ field, message }]`. Shared field rules (`emailField`, `passwordField`, `priceField`, ...) live there too.
+- 400 = malformed request (shape, types, unknown sort, bad `:id`); 422 = well-formed but breaks a business rule (stock, price range). Another user's resource is 403, a missing one 404.
+- Express adds a weak ETag to every JSON GET and answers `If-None-Match` with 304; don't hand-roll ETags.
 - Prices are stored as integer `*_cents` columns and returned as decimal numbers (`price: 49.99`). JSON fields are camelCase; DB columns are snake_case.
 - Timestamps are ISO-8601 UTC strings.
 - Once M6 exists, every new or changed endpoint must also be updated in `server/openapi.yaml`.
