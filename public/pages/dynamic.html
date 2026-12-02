@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/fonts/recursive-latin-full.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/exercises.css" />
+    <script src="/js/theme-init.js"></script>
+    <title>Dynamic content and waits · TestLab</title>
+    <script type="module" src="/js/pages/dynamic.js"></script>
+  </head>
+  <body>
+    <div data-slot="header"></div>
+    <main class="wrap">
+      <div class="page-intro">
+        <h1 data-testid="page-title">Dynamic content and waits</h1>
+        <p class="lede">
+          Things that turn up, go away or change after a while. Wait for the right condition instead
+          of sleeping for a fixed time.
+        </p>
+        <div class="tricks" data-testid="page-tricks">
+          <p><strong>Tricks on this page:</strong></p>
+          <ul>
+            <li>
+              The delays are random on purpose (the ranges are given in each exercise), so a fixed
+              sleep will sometimes be too short.
+            </li>
+            <li>
+              The late element is not in the page at all until it appears. Of the two vanishing
+              boxes, one is removed from the page and the other only hidden.
+            </li>
+            <li>
+              The deploy status reads “Not deployed yet” before it reads “Deployed”, so a check that
+              only looks for the word <em>deployed</em> passes too early.
+            </li>
+            <li>
+              The quote comes from a real slow request (<code>GET /api/delay/:ms</code>, 1 to 3
+              seconds), so you can wait for the response as well as for the text.
+            </li>
+            <li>
+              The feed scrolls inside its own box, not the page. More items load only when the end
+              of the box is scrolled into view, after a short delay.
+            </li>
+            <li>
+              The gallery images have no <code>src</code> until they scroll into view, then load
+              after up to a second.
+            </li>
+            <li>
+              “Load more” fetches the next page from <code>GET /api/products</code> and disappears
+              once everything is loaded.
+            </li>
+            <li>The progress bar moves in uneven steps; it can be cancelled.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercises">
+        <section class="exercise" aria-labelledby="ex-appear">
+          <h2 id="ex-appear">Appears after a delay</h2>
+          <p>Press Start. A box with a button appears 1 to 5 seconds later. Press that button.</p>
+          <div class="stage" data-hook="appear-stage">
+            <button type="button" class="btn" data-testid="appear-start" data-hook="appear-start">
+              Start
+            </button>
+          </div>
+          <p class="outcome" role="status" data-testid="appear-result" data-hook="appear-result">
+            Not started.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-vanish">
+          <h2 id="ex-vanish">Disappears</h2>
+          <p>
+            Press Start. Each box goes away on its own 1 to 5 seconds later: one is removed, one is
+            hidden.
+          </p>
+          <div class="stage" data-hook="vanish-stage">
+            <button type="button" class="btn" data-testid="vanish-start" data-hook="vanish-start">
+              Start
+            </button>
+            <div class="note-box" data-testid="vanish-removed" data-hook="vanish-removed">
+              I will be removed
+            </div>
+            <div class="note-box" data-testid="vanish-hidden" data-hook="vanish-hidden">
+              I will be hidden
+            </div>
+          </div>
+          <p class="outcome" role="status" data-testid="vanish-result" data-hook="vanish-result">
+            Both boxes are here.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-text">
+          <h2 id="ex-text">Text changes</h2>
+          <p>
+            Press Deploy. The status goes through Queued, Building and Testing to Deployed, 0.5 to 2
+            seconds per step.
+          </p>
+          <div class="stage">
+            <button type="button" class="btn" data-testid="text-start" data-hook="text-start">
+              Deploy
+            </button>
+            <p class="status-line">
+              Status:
+              <strong data-testid="text-status" data-hook="text-status">Not deployed yet</strong>
+            </p>
+          </div>
+          <p class="outcome" role="status" data-testid="text-result" data-hook="text-result">
+            Not started.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-spinner">
+          <h2 id="ex-spinner">Spinner, then result</h2>
+          <p>Press Get quote. A spinner shows while a slow request runs, then the price appears.</p>
+          <div class="stage">
+            <button type="button" class="btn" data-testid="spinner-start" data-hook="spinner-start">
+              Get quote
+            </button>
+            <span class="loading" hidden data-testid="spinner" data-hook="spinner">
+              <span class="spinner" aria-hidden="true"></span>
+              Fetching a quote…
+            </span>
+            <p class="quote" hidden data-testid="spinner-value" data-hook="spinner-value"></p>
+          </div>
+          <p class="outcome" role="status" data-testid="spinner-result" data-hook="spinner-result">
+            No quote yet.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-feed">
+          <h2 id="ex-feed">Infinite scroll</h2>
+          <p>
+            Scroll to the end of the feed to load ten more items, up to 100. The box scrolls, not
+            the page.
+          </p>
+          <div
+            class="feed"
+            tabindex="0"
+            role="region"
+            aria-label="Activity feed"
+            data-testid="feed"
+            data-hook="feed"
+          >
+            <ol class="feed-list" data-testid="feed-list" data-hook="feed-list"></ol>
+            <p class="feed-end" data-testid="feed-loader" data-hook="feed-loader">
+              <span class="spinner" aria-hidden="true"></span>
+              Loading more…
+            </p>
+          </div>
+          <p class="outcome" role="status" data-testid="feed-result" data-hook="feed-result">
+            Showing 10 of 100 items.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-lazy">
+          <h2 id="ex-lazy">Lazy images</h2>
+          <p>
+            Twelve images that only load when they scroll into view. Scroll the gallery sideways.
+          </p>
+          <div
+            class="gallery"
+            tabindex="0"
+            role="region"
+            aria-label="Gallery"
+            data-testid="gallery"
+            data-hook="gallery"
+          ></div>
+          <p class="outcome" role="status" data-testid="lazy-result" data-hook="lazy-result">
+            0 of 12 images loaded.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-more">
+          <h2 id="ex-more">Load more</h2>
+          <p>Products from the API, six at a time. Press Load more until the button goes away.</p>
+          <ol class="more-list" data-testid="more-list" data-hook="more-list"></ol>
+          <div class="form-actions">
+            <button
+              type="button"
+              class="btn btn-quiet"
+              data-testid="more-button"
+              data-hook="more-button"
+            >
+              Load more
+            </button>
+          </div>
+          <p class="outcome" role="status" data-testid="more-result" data-hook="more-result">
+            Loading the first products…
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-progress">
+          <h2 id="ex-progress">Progress bar</h2>
+          <p>Press Start and wait for 100 %. It usually takes 3 to 8 seconds.</p>
+          <div class="stage">
+            <button
+              type="button"
+              class="btn"
+              data-testid="progress-start"
+              data-hook="progress-start"
+            >
+              Start
+            </button>
+            <button
+              type="button"
+              class="btn btn-quiet"
+              disabled
+              data-testid="progress-cancel"
+              data-hook="progress-cancel"
+            >
+              Cancel
+            </button>
+            <div
+              class="meter"
+              role="progressbar"
+              aria-label="Export progress"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="0"
+              data-testid="progress-bar"
+              data-hook="progress-bar"
+            >
+              <div class="meter-fill" data-hook="progress-fill"></div>
+            </div>
+            <span class="meter-value" data-testid="progress-value" data-hook="progress-value">
+              0 %
+            </span>
+          </div>
+          <p
+            class="outcome"
+            role="status"
+            data-testid="progress-result"
+            data-hook="progress-result"
+          >
+            Not started.
+          </p>
+        </section>
+      </div>
+    </main>
+    <div data-slot="footer"></div>
+  </body>
+</html>

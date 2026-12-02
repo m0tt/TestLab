@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/fonts/recursive-latin-full.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/exercises.css" />
+    <script src="/js/theme-init.js"></script>
+    <title>Tables · TestLab</title>
+    <script type="module" src="/js/pages/tables.js"></script>
+  </head>
+  <body>
+    <div data-slot="header"></div>
+    <main class="wrap">
+      <div class="page-intro">
+        <h1 data-testid="page-title">Tables</h1>
+        <p class="lede">
+          Tables to read, sort, filter, page, edit and select from, ending with one that loads its
+          rows from the API.
+        </p>
+        <div class="tricks" data-testid="page-tricks">
+          <p><strong>Tricks on this page:</strong></p>
+          <ul>
+            <li>
+              Two people in the static table share the first name Alex, so match the whole name to
+              find the right row.
+            </li>
+            <li>
+              The sortable table shows prices with a thousands separator and dates as
+              <code>3 Mar 2025</code>, so sorting the text you read gives a different order from
+              sorting the values.
+            </li>
+            <li>The filter waits 300 ms after you stop typing before it filters.</li>
+            <li>The last page of the paged table is only partly full.</li>
+            <li>
+              Editable cells open with a double-click (or <kbd>Enter</kbd> / <kbd>F2</kbd> from the
+              keyboard); a single click only shows a hint. <kbd>Esc</kbd> cancels, and an invalid
+              value is not saved.
+            </li>
+            <li>
+              The "select all" box becomes indeterminate when only some rows are ticked. Rows you
+              delete are gone until you restore them.
+            </li>
+            <li>
+              In the nested header the second header row has fewer cells than the table has columns,
+              so a header's position is not its column number.
+            </li>
+            <li>
+              The products table waits a random 0.5 to 1.5 seconds before each request and shows a
+              spinner meanwhile. Sorting, searching and paging happen on the server (<code
+                >GET /api/products</code
+              >).
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercises">
+        <section class="exercise exercise-wide" aria-labelledby="ex-static">
+          <h2 id="ex-static">Static table</h2>
+          <p>A plain table written in the HTML. Press Contact on a row.</p>
+          <div class="table-wrap">
+            <table class="table" data-testid="static-table">
+              <caption>
+                Team directory
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Department</th>
+                  <th scope="col">Role</th>
+                  <th scope="col">Location</th>
+                  <th scope="col">Started</th>
+                  <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody data-hook="static-body">
+                <tr data-testid="static-row-1">
+                  <td>Ada Lovelace</td>
+                  <td>Engineering</td>
+                  <td>Tech lead</td>
+                  <td>London</td>
+                  <td>2019-04-01</td>
+                  <td>
+                    <button
+                      type="button"
+                      class="btn btn-quiet btn-small"
+                      data-testid="static-contact-1"
+                    >
+                      Contact
+                    </button>
+                  </td>
+                </tr>
+                <tr data-testid="static-row-2">
+                  <td>Alex Moreno</td>
+                  <td>Design</td>
+                  <td>Product designer</td>
+                  <td>Madrid</td>
+                  <td>2021-09-13</td>
+                  <td>
+                    <button
+                      type="button"
+                      class="btn btn-quiet btn-small"
+                      data-testid="static-contact-2"
+                    >
+                      Contact
+                    </button>
+                  </td>
+                </tr>
+                <tr data-testid="static-row-3">
+                  <td>Grace Hopper</td>
+                  <td>Engineering</td>
+                  <td>Platform engineer</td>
+                  <td>New York</td>
+                  <td>2018-01-15</td>
+                  <td>
+                    <button
+                      type="button"
+                      class="btn btn-quiet btn-small"
+                      data-testid="static-contact-3"
+                    >
+                      Contact
+                    </button>
+                  </td>
+                </tr>
+                <tr data-testid="static-row-4">
+                  <td>Alex Novak</td>
+                  <td>Quality</td>
+                  <td>Test engineer</td>
+                  <td>Prague</td>
+                  <td>2022-03-07</td>
+                  <td>
+                    <button
+                      type="button"
+                      class="btn btn-quiet btn-small"
+                      data-testid="static-contact-4"
+                    >
+                      Contact
+                    </button>
+                  </td>
+                </tr>
+                <tr data-testid="static-row-5">
+                  <td>Katherine Johnson</td>
+                  <td>Data</td>
+                  <td>Analyst</td>
+                  <td>Houston</td>
+                  <td>2020-06-22</td>
+                  <td>
+                    <button
+                      type="button"
+                      class="btn btn-quiet btn-small"
+                      data-testid="static-contact-5"
+                    >
+                      Contact
+                    </button>
+                  </td>
+                </tr>
+                <tr data-testid="static-row-6">
+                  <td>Linus Berg</td>
+                  <td>Quality</td>
+                  <td>QA manager</td>
+                  <td>Stockholm</td>
+                  <td>2017-11-30</td>
+                  <td>
+                    <button
+                      type="button"
+                      class="btn btn-quiet btn-small"
+                      data-testid="static-contact-6"
+                    >
+                      Contact
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row" colspan="5">People</th>
+                  <td class="num">6</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <p class="outcome" role="status" data-testid="static-result" data-hook="static-result">
+            Nobody contacted yet.
+          </p>
+        </section>
+
+        <section class="exercise exercise-wide" aria-labelledby="ex-sortable">
+          <h2 id="ex-sortable">Sortable</h2>
+          <p>
+            Press a column header to sort by it; press it again to reverse. The sorted column has
+            <code>aria-sort</code>.
+          </p>
+          <div class="table-wrap">
+            <table class="table" data-testid="sortable-table">
+              <thead>
+                <tr data-hook="sortable-head">
+                  <th scope="col" aria-sort="ascending">
+                    <button
+                      type="button"
+                      class="sort-button"
+                      data-key="name"
+                      data-testid="sortable-sort-name"
+                    >
+                      Name
+                    </button>
+                  </th>
+                  <th scope="col" class="num">
+                    <button
+                      type="button"
+                      class="sort-button"
+                      data-key="price"
+                      data-testid="sortable-sort-price"
+                    >
+                      Price
+                    </button>
+                  </th>
+                  <th scope="col">
+                    <button
+                      type="button"
+                      class="sort-button"
+                      data-key="released"
+                      data-testid="sortable-sort-released"
+                    >
+                      Released
+                    </button>
+                  </th>
+                  <th scope="col" class="num">
+                    <button
+                      type="button"
+                      class="sort-button"
+                      data-key="stock"
+                      data-testid="sortable-sort-stock"
+                    >
+                      Stock
+                    </button>
+                  </th>
+                </tr>
+              </thead>
+              <tbody data-hook="sortable-body"></tbody>
+            </table>
+          </div>
+          <p
+            class="outcome"
+            role="status"
+            data-testid="sortable-result"
+            data-hook="sortable-result"
+          >
+            Sorted by Name, ascending.
+          </p>
+        </section>
+
+        <section class="exercise exercise-wide" aria-labelledby="ex-filter">
+          <h2 id="ex-filter">Filterable</h2>
+          <p>Search the bug list, pick a severity or show open bugs only.</p>
+          <div class="table-tools">
+            <label class="tool">
+              <span>Search</span>
+              <input
+                type="search"
+                class="input"
+                placeholder="Title or assignee"
+                data-testid="filter-search"
+                data-hook="filter-search"
+              />
+            </label>
+            <label class="tool">
+              <span>Severity</span>
+              <select class="input" data-testid="filter-severity" data-hook="filter-severity">
+                <option value="">Any</option>
+                <option>Low</option>
+                <option>Medium</option>
+                <option>High</option>
+                <option>Critical</option>
+              </select>
+            </label>
+            <label class="tool tool-check">
+              <input type="checkbox" data-testid="filter-open" data-hook="filter-open" />
+              <span>Open only</span>
+            </label>
+            <button
+              type="button"
+              class="btn btn-quiet btn-small"
+              data-testid="filter-clear"
+              data-hook="filter-clear"
+            >
+              Clear filters
+            </button>
+          </div>
+          <div class="table-wrap">
+            <table class="table" data-testid="filter-table">
+              <thead>
+                <tr>
+                  <th scope="col">ID</th>
+                  <th scope="col">Title</th>
+                  <th scope="col">Severity</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Assignee</th>
+                </tr>
+              </thead>
+              <tbody data-hook="filter-body"></tbody>
+            </table>
+          </div>
+          <p class="outcome" role="status" data-testid="filter-result" data-hook="filter-result">
+            Showing all 12 bugs.
+          </p>
+        </section>
+
+        <section class="exercise exercise-wide" aria-labelledby="ex-paged">
+          <h2 id="ex-paged">Paged</h2>
+          <p>47 orders, a page at a time. Change the page size or move between pages.</p>
+          <div class="table-tools">
+            <label class="tool">
+              <span>Rows per page</span>
+              <select class="input" data-testid="paged-size" data-hook="paged-size">
+                <option>5</option>
+                <option selected>10</option>
+                <option>25</option>
+              </select>
+            </label>
+          </div>
+          <div class="table-wrap">
+            <table class="table" data-testid="paged-table">
+              <thead>
+                <tr>
+                  <th scope="col">Order</th>
+                  <th scope="col">Customer</th>
+                  <th scope="col">Status</th>
+                  <th scope="col" class="num">Amount</th>
+                </tr>
+              </thead>
+              <tbody data-hook="paged-body"></tbody>
+            </table>
+          </div>
+          <nav class="pager" aria-label="Order pages" data-hook="paged-nav">
+            <button
+              type="button"
+              class="btn btn-quiet btn-small"
+              data-testid="paged-first"
+              data-hook="paged-first"
+            >
+              First
+            </button>
+            <button
+              type="button"
+              class="btn btn-quiet btn-small"
+              data-testid="paged-prev"
+              data-hook="paged-prev"
+            >
+              Previous
+            </button>
+            <span class="pager-pages" data-hook="paged-pages"></span>
+            <button
+              type="button"
+              class="btn btn-quiet btn-small"
+              data-testid="paged-next"
+              data-hook="paged-next"
+            >
+              Next
+            </button>
+            <button
+              type="button"
+              class="btn btn-quiet btn-small"
+              data-testid="paged-last"
+              data-hook="paged-last"
+            >
+              Last
+            </button>
+          </nav>
+          <p class="outcome" role="status" data-testid="paged-result" data-hook="paged-result">
+            Rows 1–10 of 47, page 1 of 5.
+          </p>
+        </section>
+
+        <section class="exercise exercise-wide" aria-labelledby="ex-edit">
+          <h2 id="ex-edit">Editable cells</h2>
+          <p>
+            Double-click an item or a quantity to edit it. <kbd>Enter</kbd> saves,
+            <kbd>Esc</kbd> cancels. Quantities must be whole numbers from 0 to 999.
+          </p>
+          <div class="table-wrap">
+            <table class="table" data-testid="edit-table">
+              <thead>
+                <tr>
+                  <th scope="col">Item</th>
+                  <th scope="col" class="num">Quantity</th>
+                  <th scope="col" class="num">Unit price</th>
+                  <th scope="col" class="num">Line total</th>
+                </tr>
+              </thead>
+              <tbody data-hook="edit-body"></tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row" colspan="3">Total</th>
+                  <td class="num" data-testid="edit-total" data-hook="edit-total"></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <div class="form-actions">
+            <p class="outcome" role="status" data-testid="edit-result" data-hook="edit-result">
+              Nothing edited yet.
+            </p>
+            <button
+              type="button"
+              class="btn btn-quiet btn-small"
+              data-testid="edit-reset"
+              data-hook="edit-reset"
+            >
+              Undo all edits
+            </button>
+          </div>
+        </section>
+
+        <section class="exercise exercise-wide" aria-labelledby="ex-select">
+          <h2 id="ex-select">Row checkboxes</h2>
+          <p>Tick rows one by one or all at once, then delete the ticked ones.</p>
+          <div class="table-wrap">
+            <table class="table" data-testid="select-table">
+              <thead>
+                <tr>
+                  <th scope="col" class="check-cell">
+                    <input
+                      type="checkbox"
+                      aria-label="Select all files"
+                      data-testid="select-all"
+                      data-hook="select-all"
+                    />
+                  </th>
+                  <th scope="col">File</th>
+                  <th scope="col">Type</th>
+                  <th scope="col" class="num">Size</th>
+                </tr>
+              </thead>
+              <tbody data-hook="select-body"></tbody>
+            </table>
+          </div>
+          <div class="form-actions">
+            <button
+              type="button"
+              class="btn btn-small"
+              disabled
+              data-testid="select-delete"
+              data-hook="select-delete"
+            >
+              Delete selected
+            </button>
+            <button
+              type="button"
+              class="btn btn-quiet btn-small"
+              data-testid="select-restore"
+              data-hook="select-restore"
+            >
+              Restore all files
+            </button>
+          </div>
+          <p class="outcome" role="status" data-testid="select-result" data-hook="select-result">
+            0 of 6 selected.
+          </p>
+        </section>
+
+        <section class="exercise exercise-wide" aria-labelledby="ex-nested">
+          <h2 id="ex-nested">Nested header</h2>
+          <p>
+            Two header rows: each quarter spans a Revenue and a Costs column. Click a number to see
+            which headers it belongs to.
+          </p>
+          <div class="table-wrap">
+            <table class="table nested" data-testid="nested-table" data-hook="nested-table">
+              <caption>
+                Results by region, in thousands
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col" rowspan="2">Region</th>
+                  <th scope="colgroup" colspan="2">Q1</th>
+                  <th scope="colgroup" colspan="2">Q2</th>
+                  <th scope="col" rowspan="2" class="num">Profit</th>
+                </tr>
+                <tr>
+                  <th scope="col" class="num">Revenue</th>
+                  <th scope="col" class="num">Costs</th>
+                  <th scope="col" class="num">Revenue</th>
+                  <th scope="col" class="num">Costs</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">North</th>
+                  <td class="num">1,250</td>
+                  <td class="num">830</td>
+                  <td class="num">1,410</td>
+                  <td class="num">905</td>
+                  <td class="num">925</td>
+                </tr>
+                <tr>
+                  <th scope="row">South</th>
+                  <td class="num">980</td>
+                  <td class="num">760</td>
+                  <td class="num">1,020</td>
+                  <td class="num">790</td>
+                  <td class="num">450</td>
+                </tr>
+                <tr>
+                  <th scope="row">East</th>
+                  <td class="num">1,130</td>
+                  <td class="num">910</td>
+                  <td class="num">1,240</td>
+                  <td class="num">880</td>
+                  <td class="num">580</td>
+                </tr>
+                <tr>
+                  <th scope="row">West</th>
+                  <td class="num">870</td>
+                  <td class="num">640</td>
+                  <td class="num">950</td>
+                  <td class="num">700</td>
+                  <td class="num">480</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="outcome" role="status" data-testid="nested-result" data-hook="nested-result">
+            No cell clicked yet.
+          </p>
+        </section>
+
+        <section class="exercise exercise-wide" aria-labelledby="ex-api">
+          <h2 id="ex-api">Loaded from the API</h2>
+          <p>
+            Products from <code>GET /api/products</code>, ten per page. Sort by a header, search, or
+            move between pages; each change sends a new request.
+          </p>
+          <form class="table-tools" data-hook="api-search-form" role="search">
+            <label class="tool">
+              <span>Search products</span>
+              <input
+                type="search"
+                class="input"
+                name="q"
+                placeholder="e.g. lamp"
+                data-testid="api-search"
+                data-hook="api-search"
+              />
+            </label>
+            <button type="submit" class="btn btn-small" data-testid="api-search-submit">
+              Search
+            </button>
+            <button
+              type="button"
+              class="btn btn-quiet btn-small"
+              data-testid="api-reload"
+              data-hook="api-reload"
+            >
+              Reload
+            </button>
+          </form>
+          <div class="table-wrap">
+            <table class="table" aria-busy="true" data-testid="api-table" data-hook="api-table">
+              <thead>
+                <tr data-hook="api-head">
+                  <th scope="col" aria-sort="ascending">
+                    <button
+                      type="button"
+                      class="sort-button"
+                      data-key="name"
+                      data-testid="api-sort-name"
+                    >
+                      Name
+                    </button>
+                  </th>
+                  <th scope="col">Category</th>
+                  <th scope="col" class="num">
+                    <button
+                      type="button"
+                      class="sort-button"
+                      data-key="price"
+                      data-testid="api-sort-price"
+                    >
+                      Price
+                    </button>
+                  </th>
+                  <th scope="col" class="num">Stock</th>
+                  <th scope="col" class="num">
+                    <button
+                      type="button"
+                      class="sort-button"
+                      data-key="rating"
+                      data-testid="api-sort-rating"
+                    >
+                      Rating
+                    </button>
+                  </th>
+                </tr>
+              </thead>
+              <tbody data-hook="api-body"></tbody>
+            </table>
+          </div>
+          <nav class="pager" aria-label="Product pages">
+            <button
+              type="button"
+              class="btn btn-quiet btn-small"
+              disabled
+              data-testid="api-prev"
+              data-hook="api-prev"
+            >
+              Previous
+            </button>
+            <span class="pager-label" data-testid="api-page" data-hook="api-page"></span>
+            <button
+              type="button"
+              class="btn btn-quiet btn-small"
+              disabled
+              data-testid="api-next"
+              data-hook="api-next"
+            >
+              Next
+            </button>
+          </nav>
+          <p class="outcome" role="status" data-testid="api-result" data-hook="api-result">
+            Loading products…
+          </p>
+        </section>
+      </div>
+    </main>
+    <div data-slot="footer"></div>
+  </body>
+</html>

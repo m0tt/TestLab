@@ -24,7 +24,7 @@ Choices made: **Node + Express + TypeScript** backend, **vanilla HTML/CSS/JS** f
 | M7 | Frontend foundation (layout, styles, home page, Hard mode) | [x] |
 | M8 | Pages: Login & Forms | [x] |
 | M9 | Pages: Buttons, Drag & drop, Mouse & keyboard | [x] |
-| M10 | Pages: Tables, Dynamic content / waits | [ ] |
+| M10 | Pages: Tables, Dynamic content / waits | [x] |
 | M11 | Pages: Alerts & dialogs, Frames & windows, Shadow DOM | [ ] |
 | M12 | Pages: Upload & download, Widgets | [ ] |
 | M13 | Page: Mini shop (end-to-end flow) | [ ] |
@@ -219,9 +219,16 @@ TestLab_AI_ver2/
 - Mouse and keyboard: a two-level hover menu (0.3 s close delay; a click pins it open), a custom tooltip with a 0.5 s delay next to a native `title` tooltip, a key logger (`key`, `code`, modifiers), page shortcuts (<kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>, <kbd>?</kbd>, the sequence <kbd>g</kbd> <kbd>h</kbd>) that are ignored in text fields, focus/blur logging with a field skipped by <kbd>Tab</kbd> and blur validation, and copy/paste through the Clipboard API (needs `clipboard-read`/`clipboard-write`).
 - Random elements (the 2–5 s delay, the dodge positions) are deliberate and described on the page.
 
-## M10 — Pages: Tables, Dynamic content / waits  [ ]
-- [ ] **4. Tables**: static, sortable, filterable, paged, editable cells, row checkboxes with "select all", nested header, API-loaded with a spinner
-- [ ] **5. Dynamic content / waits**: element appears after a random 1–5 s delay, element disappears, text changes, spinner then result, infinite scroll, lazy images, "load more", progress bar
+## M10 — Pages: Tables, Dynamic content / waits  [x]
+- [x] **4. Tables**: static, sortable, filterable, paged, editable cells, row checkboxes with "select all", nested header, API-loaded with a spinner
+- [x] **5. Dynamic content / waits**: element appears after a random 1–5 s delay, element disappears, text changes, spinner then result, infinite scroll, lazy images, "load more", progress bar
+
+**Decisions made while building:**
+- Pages: `/pages/tables.html` and `/pages/dynamic.html`, in the same exercise-grid layout as M9 (every exercise has a `*-result` outcome line). Table rows built in JS get test IDs like `sortable-row-<id>`, `paged-row-<order>`, `api-row-<productId>`.
+- Tables: a static team table (two people called Alex); a client-side sortable table (header buttons, `aria-sort`, values that sort differently from their displayed text); a bug list with a 300 ms debounced search, a severity select and an "open only" box; 47 orders paged client-side (5/10/25 per page, numbered page buttons with `aria-current`); editable Item and Quantity cells (double-click, or <kbd>Enter</kbd>/<kbd>F2</kbd>; <kbd>Esc</kbd> cancels; invalid input keeps the editor open with `aria-invalid`; the total updates); row checkboxes with an indeterminate "select all", Delete selected and Restore; a two-row nested header (`colspan`/`rowspan`) where clicking a number names its headers; and `GET /api/products` with server-side sort, search and paging, a 0.5–1.5 s client-side delay, a spinner and `aria-busy` on the table.
+- Dynamic: a box created 1–5 s after Start; two boxes that vanish 1–5 s after Start (one removed from the DOM, one `hidden`); a deploy status that reads "Not deployed yet" before "Deployed" (substring trap); a quote fetched from `GET /api/delay/:ms` (1–3 s) behind a spinner; an infinite feed of 100 items inside its own scroll box (IntersectionObserver, 10 per batch); 12 lazy images whose `src` is set only when they scroll into the gallery; "Load more" over `GET /api/products` (6 per page) that hides itself at the end; a progress bar (`role="progressbar"`) with uneven steps and Cancel.
+- Both pages fire only requests that succeed on load (`GET /api/products`), so page loads have no console errors.
+- Found while testing: visually hidden text inside a horizontally scrolling table escaped the scroll box and widened the page at 390px; `.table-wrap` is now `position: relative`.
 
 ## M11 — Pages: Alerts & dialogs, Frames & windows, Shadow DOM  [ ]
 - [ ] **6. Alerts & dialogs**: alert, confirm, prompt, native `<dialog>`, custom modal, auto-dismissing toasts, `beforeunload`

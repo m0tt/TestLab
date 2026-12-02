@@ -766,6 +766,8 @@ a.entry:not([data-testid])::before {
 }
 
 .table-wrap {
+  /* Keeps visually hidden text in the scroll box, so it cannot widen the page. */
+  position: relative;
   overflow-x: auto;
 }
 
