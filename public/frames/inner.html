@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/exercises.css" />
+    <script src="/js/theme-init.js"></script>
+    <title>Frame: inner · TestLab</title>
+    <script type="module">
+      import { startFrame, tellParent } from '/js/frame.js';
+
+      startFrame({
+        init() {
+          const box = document.querySelector('[data-hook="box"]');
+          const result = document.querySelector('[data-hook="result"]');
+          box.addEventListener('change', () => {
+            result.textContent = box.checked ? 'Ticked.' : 'Not ticked.';
+            if (box.checked) result.dataset.state = 'done';
+            else delete result.dataset.state;
+            // Tell the top page too: it sits two levels up.
+            tellParent({ frame: 'inner', text: box.checked ? 'ticked' : 'unticked' }, window.top);
+          });
+        },
+      });
+    </script>
+  </head>
+  <body class="frame-doc frame-doc-inner">
+    <h1 class="frame-title" data-testid="inner-title">Inner frame</h1>
+    <div class="frame-row">
+      <label class="check">
+        <input type="checkbox" data-testid="inner-checkbox" data-hook="box" />
+        Tick me
+      </label>
+      <p class="outcome" role="status" data-testid="inner-result" data-hook="result">Not ticked.</p>
+    </div>
+  </body>
+</html>

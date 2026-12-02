@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/fonts/recursive-latin-full.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/exercises.css" />
+    <script src="/js/theme-init.js"></script>
+    <title>Frames and windows · TestLab</title>
+    <script type="module" src="/js/pages/frames.js"></script>
+  </head>
+  <body>
+    <div data-slot="header"></div>
+    <main class="wrap">
+      <div class="page-intro">
+        <h1 data-testid="page-title">Frames and windows</h1>
+        <p class="lede">
+          Content that lives in another document: an iframe, a frame inside a frame, a frame without
+          a URL, a new tab and a popup window.
+        </p>
+        <div class="tricks" data-testid="page-tricks">
+          <p><strong>Tricks on this page:</strong></p>
+          <ul>
+            <li>
+              Each frame is a separate document, so the page's locators can't see inside it. Go
+              through the frame first; the nested frame needs two steps.
+            </li>
+            <li>
+              The srcdoc frame has no URL of its own (<code>about:srcdoc</code>), so find it by its
+              element, not by URL.
+            </li>
+            <li>
+              Frames tell this page what happened through <code>postMessage</code>, so you can check
+              the result inside the frame or on the page.
+            </li>
+            <li>
+              The link and the popup open new windows. Start waiting for the new page before you
+              click. The popup closes itself after sending its message.
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercises">
+        <section class="exercise" aria-labelledby="ex-iframe">
+          <h2 id="ex-iframe">Iframe</h2>
+          <p>Type a name in the frame and press Send.</p>
+          <iframe
+            class="frame"
+            src="/frames/form.html"
+            title="Sign-up form"
+            data-testid="form-frame"
+          ></iframe>
+          <p class="outcome" role="status" data-testid="iframe-result" data-hook="iframe-result">
+            The frame has sent nothing yet.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-nested">
+          <h2 id="ex-nested">Nested iframes</h2>
+          <p>Click the button in the outer frame, then tick the box in the inner frame.</p>
+          <iframe
+            class="frame frame-tall"
+            src="/frames/outer.html"
+            title="Outer frame"
+            data-testid="outer-frame"
+          ></iframe>
+          <p class="outcome" role="status" data-testid="nested-result" data-hook="nested-result">
+            The inner frame has said nothing yet.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-srcdoc">
+          <h2 id="ex-srcdoc">Srcdoc iframe</h2>
+          <p>This frame's HTML is written into its <code>srcdoc</code> attribute. Press Count.</p>
+          <iframe
+            class="frame"
+            title="Srcdoc frame"
+            data-testid="srcdoc-frame"
+            data-hook="srcdoc-frame"
+          ></iframe>
+          <p class="outcome" role="status" data-testid="srcdoc-result" data-hook="srcdoc-result">
+            Not counted yet.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-tab">
+          <h2 id="ex-tab">New tab</h2>
+          <p>The link opens a page in a new tab. Click the button there.</p>
+          <div class="stage">
+            <a
+              href="/frames/new-tab.html"
+              target="_blank"
+              rel="noopener"
+              data-testid="new-tab-link"
+              data-hook="new-tab-link"
+            >
+              Open a page in a new tab
+            </a>
+          </div>
+          <p class="outcome" role="status" data-testid="tab-result" data-hook="tab-result">
+            No tab opened yet.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-popup">
+          <h2 id="ex-popup">Popup window</h2>
+          <p>
+            Open the popup with <code>window.open</code>, type a message and send it back. The popup
+            then closes.
+          </p>
+          <div class="stage">
+            <button type="button" class="btn" data-testid="popup-open" data-hook="popup-open">
+              Open popup
+            </button>
+          </div>
+          <p class="outcome" role="status" data-testid="popup-result" data-hook="popup-result">
+            No popup opened yet.
+          </p>
+        </section>
+      </div>
+    </main>
+    <div data-slot="footer"></div>
+  </body>
+</html>

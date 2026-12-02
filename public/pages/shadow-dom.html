@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/fonts/recursive-latin-full.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/exercises.css" />
+    <script src="/js/theme-init.js"></script>
+    <title>Shadow DOM · TestLab</title>
+    <script type="module" src="/js/pages/shadow-dom.js"></script>
+  </head>
+  <body>
+    <div data-slot="header"></div>
+    <main class="wrap">
+      <div class="page-intro">
+        <h1 data-testid="page-title">Shadow DOM</h1>
+        <p class="lede">
+          Controls hidden inside shadow roots: open ones, a closed one, one inside another, the
+          <code>&lt;tl-rating&gt;</code> custom element, and slots.
+        </p>
+        <div class="tricks" data-testid="page-tricks">
+          <p><strong>Tricks on this page:</strong></p>
+          <ul>
+            <li>
+              Playwright's locators go into open shadow roots by themselves; XPath and Selenium's
+              plain <code>findElement</code> don't (Selenium needs <code>getShadowRoot()</code>).
+            </li>
+            <li>
+              Nothing gets into the closed shadow root from outside: <code>shadowRoot</code> is
+              <code>null</code>. Reach its controls with the keyboard (<kbd>Tab</kbd>) or by
+              position; its result is also shown outside the root.
+            </li>
+            <li>
+              The nested button is two shadow roots deep, so Selenium has to step through both.
+            </li>
+            <li>
+              <code>&lt;tl-rating&gt;</code> reports its rating in its <code>value</code> attribute
+              and fires a <code>change</code> event. Its stars are radio buttons with accessible
+              names like “3 stars”.
+            </li>
+            <li>
+              Slotted content stays in the page's own DOM, while the panel's frame, its Collapse
+              button and its fallback text live in the shadow root.
+            </li>
+            <li>“Show test IDs” cannot outline elements inside shadow roots.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercises">
+        <section class="exercise" aria-labelledby="ex-open">
+          <h2 id="ex-open">Open shadow root</h2>
+          <p>Enter the coupon code <code>SAVE10</code> and apply it.</p>
+          <div class="shadow-host" data-testid="open-host" data-hook="open-host"></div>
+          <p class="outcome" role="status" data-testid="open-result" data-hook="open-result">
+            No coupon applied yet.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-closed">
+          <h2 id="ex-closed">Closed shadow root</h2>
+          <p>The same form in a closed root. Enter <code>SAVE10</code> and apply it.</p>
+          <div class="shadow-host" data-testid="closed-host" data-hook="closed-host"></div>
+          <p class="outcome" role="status" data-testid="closed-result" data-hook="closed-result">
+            No coupon applied yet.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-nested-shadow">
+          <h2 id="ex-nested-shadow">Shadow inside shadow</h2>
+          <p>An open root holding a second open root. Press the button in the inner one.</p>
+          <div class="shadow-host" data-testid="nested-host" data-hook="nested-host"></div>
+          <p
+            class="outcome"
+            role="status"
+            data-testid="nested-shadow-result"
+            data-hook="nested-result"
+          >
+            Not pressed yet.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-rating">
+          <h2 id="ex-rating">The &lt;tl-rating&gt; element</h2>
+          <p>Rate this page. The second rating is read-only.</p>
+          <div class="stage rating-stage">
+            <div class="rating-row">
+              <span>Your rating</span>
+              <tl-rating label="Rate this page" data-testid="rating" data-hook="rating"></tl-rating>
+            </div>
+            <div class="rating-row">
+              <span>Average</span>
+              <tl-rating
+                value="4"
+                readonly
+                label="Average rating"
+                data-testid="rating-readonly"
+              ></tl-rating>
+            </div>
+          </div>
+          <p class="outcome" role="status" data-testid="rating-result" data-hook="rating-result">
+            Not rated yet.
+          </p>
+        </section>
+
+        <section class="exercise exercise-wide" aria-labelledby="ex-slots">
+          <h2 id="ex-slots">Slots</h2>
+          <p>
+            Two <code>&lt;tl-panel&gt;</code> elements. The first fills all three slots; the second
+            leaves out its actions, so the panel's fallback text shows. Press Archive, or collapse a
+            panel.
+          </p>
+          <div class="panels">
+            <tl-panel data-testid="panel-full" data-hook="panel-full">
+              <h3 slot="title">Release 2.4</h3>
+              <p>Ships the new reports and fixes the export bug.</p>
+              <button
+                type="button"
+                slot="actions"
+                class="btn btn-small"
+                data-testid="panel-archive"
+                data-hook="panel-archive"
+              >
+                Archive
+              </button>
+            </tl-panel>
+            <tl-panel data-testid="panel-fallback">
+              <h3 slot="title">Release 2.5</h3>
+              <p>Still being planned.</p>
+            </tl-panel>
+          </div>
+          <p class="outcome" role="status" data-testid="slots-result" data-hook="slots-result">
+            Nothing pressed yet.
+          </p>
+        </section>
+      </div>
+    </main>
+    <div data-slot="footer"></div>
+  </body>
+</html>

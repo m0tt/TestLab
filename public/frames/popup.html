@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/exercises.css" />
+    <script src="/js/theme-init.js"></script>
+    <title>Popup · TestLab</title>
+    <script type="module">
+      import { startFrame, tellParent } from '/js/frame.js';
+
+      startFrame({
+        init() {
+          const $ = (hook) => document.querySelector(`[data-hook="${hook}"]`);
+          const form = $('form');
+          const message = $('message');
+          const result = $('result');
+          if (!window.opener) {
+            result.textContent =
+              'This page was not opened as a popup, so there is no page to answer.';
+            result.dataset.state = 'warn';
+          }
+          form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            if (!window.opener) return;
+            tellParent({ frame: 'popup', text: message.value.trim() || '(empty)' }, window.opener);
+            window.close();
+          });
+        },
+      });
+    </script>
+  </head>
+  <body class="frame-doc">
+    <h1 class="frame-title" data-testid="popup-title">Popup window</h1>
+    <form class="form frame-form" data-testid="popup-form" data-hook="form">
+      <div class="field">
+        <label for="popup-message">Message for the page</label>
+        <input
+          id="popup-message"
+          autocomplete="off"
+          data-testid="popup-message"
+          data-hook="message"
+        />
+      </div>
+      <button type="submit" class="btn" data-testid="popup-send">Send and close</button>
+    </form>
+    <p class="outcome" role="status" data-testid="popup-result" data-hook="result">
+      Sending closes this window.
+    </p>
+  </body>
+</html>

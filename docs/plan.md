@@ -25,7 +25,7 @@ Choices made: **Node + Express + TypeScript** backend, **vanilla HTML/CSS/JS** f
 | M8 | Pages: Login & Forms | [x] |
 | M9 | Pages: Buttons, Drag & drop, Mouse & keyboard | [x] |
 | M10 | Pages: Tables, Dynamic content / waits | [x] |
-| M11 | Pages: Alerts & dialogs, Frames & windows, Shadow DOM | [ ] |
+| M11 | Pages: Alerts & dialogs, Frames & windows, Shadow DOM | [x] |
 | M12 | Pages: Upload & download, Widgets | [ ] |
 | M13 | Page: Mini shop (end-to-end flow) | [ ] |
 | M14 | Pages: Storage & cookies, Network & realtime (+ WebSocket/SSE server) | [ ] |
@@ -230,10 +230,20 @@ TestLab_AI_ver2/
 - Both pages fire only requests that succeed on load (`GET /api/products`), so page loads have no console errors.
 - Found while testing: visually hidden text inside a horizontally scrolling table escaped the scroll box and widened the page at 390px; `.table-wrap` is now `position: relative`.
 
-## M11 — Pages: Alerts & dialogs, Frames & windows, Shadow DOM  [ ]
-- [ ] **6. Alerts & dialogs**: alert, confirm, prompt, native `<dialog>`, custom modal, auto-dismissing toasts, `beforeunload`
-- [ ] **7. Frames & windows**: iframe, nested iframes, srcdoc iframe, new-tab link, `window.open` popup
-- [ ] **8. Shadow DOM**: open and closed shadow roots, the `<tl-rating>` custom element, slots
+## M11 — Pages: Alerts & dialogs, Frames & windows, Shadow DOM  [x]
+- [x] **6. Alerts & dialogs**: alert, confirm, prompt, native `<dialog>`, custom modal, auto-dismissing toasts, `beforeunload`
+- [x] **7. Frames & windows**: iframe, nested iframes, srcdoc iframe, new-tab link, `window.open` popup
+- [x] **8. Shadow DOM**: open and closed shadow roots, the `<tl-rating>` custom element, slots
+
+**Decisions made while building:**
+- Pages: `/pages/dialogs.html`, `/pages/frames.html`, `/pages/shadow-dom.html`, in the exercise-grid layout.
+- Alerts and dialogs: `alert` (now, or 2 s after the click), `confirm`, `prompt` (default “Tester”); a native `<dialog>` opened with `showModal()` whose `returnValue` tells Save, Cancel and <kbd>Esc</kbd> apart (its `close` event is asynchronous, so the outcome updates a moment after the click); a custom `role="dialog"` modal that fades in (0.3 s), traps focus, makes the rest of the page `inert`, and closes on <kbd>Esc</kbd>, ×, Decline or a click outside, with Accept disabled until a box is ticked; toasts from the shared `toast()` helper (2 s, 6 s, and a 5 s one with an Undo button); and a `beforeunload` warning while a note has unsaved changes.
+- Frames and windows: the frame documents live in `public/frames/` (`form.html`, `outer.html` with `inner.html` inside it, `popup.html`, `new-tab.html`) and boot with `startFrame()` from `public/js/frame.js` (no header or footer). Frames report to the page with `postMessage` (`{ source: 'testlab-frame', frame, text }`, checked against the page's origin), so results can be checked inside the frame or on the page. The srcdoc frame's document is set from `frames.js`. The popup is opened with `window.open(…, 'popup')`, sends its message to `window.opener` and closes itself; the page also notices when it is closed without sending anything.
+- Hard mode in frames: a frame has no `?hard=` of its own, so `frame.js` takes the nearest `?hard=` up the parent chain, then the saved switch. The new tab and the popup get `?hard=` added to their URL when the page has it.
+- Shadow DOM: a coupon form in an open root and the same form in a closed root (its result is mirrored outside the root; it can be reached with <kbd>Tab</kbd>), an open root inside another, `<tl-rating>` and `<tl-panel>`. Shadow roots carry their own `<style>` (the page's tokens still inherit into them) and call `applyHardMode(root)`.
+- `<tl-rating>` lives in `public/js/components/tl-rating.js` so the Widgets and Shop pages can reuse it: open shadow root, `value` / `max` / `label` / `readonly` attributes, a `role="radiogroup"` of `role="radio"` star buttons named “N stars” (test IDs `rating-star-N`), arrow keys, Home and End, and a bubbling, composed `change` event with `detail.value`.
+- `<tl-panel>` (defined in `shadow-dom.js`) has `title`, default and `actions` slots with fallback content, and a Collapse button inside its shadow root that fires `panel-toggle`.
+- The modal `<dialog>` needs `margin: auto` back, because the base reset removes it.
 
 ## M12 — Pages: Upload & download, Widgets  [ ]
 - [ ] **11. Upload & download**: single and multiple upload, drag-drop zone with progress, type and size errors, CSV, PDF and TXT downloads

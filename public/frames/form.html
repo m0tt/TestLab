@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/exercises.css" />
+    <script src="/js/theme-init.js"></script>
+    <title>Frame: sign-up form · TestLab</title>
+    <script type="module">
+      import { startFrame, tellParent } from '/js/frame.js';
+
+      startFrame({
+        init() {
+          const $ = (hook) => document.querySelector(`[data-hook="${hook}"]`);
+          const form = $('form');
+          const name = $('name');
+          const result = $('result');
+          form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            const value = name.value.trim();
+            if (!value) {
+              result.textContent = 'Type a name first.';
+              result.dataset.state = 'warn';
+              return;
+            }
+            result.textContent = `Hello, ${value}. Sent to the page.`;
+            result.dataset.state = 'done';
+            tellParent({ frame: 'form', text: value });
+          });
+        },
+      });
+    </script>
+  </head>
+  <body class="frame-doc">
+    <h1 class="frame-title" data-testid="frame-title">Inside the frame</h1>
+    <form class="form frame-form" data-testid="frame-form" data-hook="form">
+      <div class="field">
+        <label for="frame-name">Your name</label>
+        <input
+          id="frame-name"
+          name="name"
+          autocomplete="off"
+          data-testid="frame-name"
+          data-hook="name"
+        />
+      </div>
+      <button type="submit" class="btn" data-testid="frame-submit">Send</button>
+    </form>
+    <p class="outcome" role="status" data-testid="frame-result" data-hook="result">
+      Nothing sent yet.
+    </p>
+  </body>
+</html>

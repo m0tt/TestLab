@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/exercises.css" />
+    <script src="/js/theme-init.js"></script>
+    <title>Frame: outer · TestLab</title>
+    <script type="module">
+      import { startFrame } from '/js/frame.js';
+
+      startFrame({
+        init() {
+          const button = document.querySelector('[data-hook="button"]');
+          const result = document.querySelector('[data-hook="result"]');
+          let count = 0;
+          button.addEventListener('click', () => {
+            count += 1;
+            result.textContent = `Outer button clicked ${count === 1 ? 'once' : `${count} times`}.`;
+            result.dataset.state = 'done';
+          });
+        },
+      });
+    </script>
+  </head>
+  <body class="frame-doc">
+    <h1 class="frame-title" data-testid="outer-title">Outer frame</h1>
+    <div class="frame-row">
+      <button type="button" class="btn btn-small" data-testid="outer-button" data-hook="button">
+        Outer button
+      </button>
+      <p class="outcome" role="status" data-testid="outer-result" data-hook="result">
+        Not clicked yet.
+      </p>
+    </div>
+    <iframe
+      class="frame frame-inner"
+      src="/frames/inner.html"
+      title="Inner frame"
+      data-testid="inner-frame"
+    ></iframe>
+  </body>
+</html>

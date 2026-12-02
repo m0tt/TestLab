@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/exercises.css" />
+    <script src="/js/theme-init.js"></script>
+    <title>New tab · TestLab</title>
+    <script type="module">
+      import { startFrame } from '/js/frame.js';
+
+      startFrame({
+        init() {
+          const button = document.querySelector('[data-hook="button"]');
+          const result = document.querySelector('[data-hook="result"]');
+          button.addEventListener('click', () => {
+            result.textContent = 'Clicked in the new tab.';
+            result.dataset.state = 'done';
+          });
+        },
+      });
+    </script>
+  </head>
+  <body class="frame-doc">
+    <h1 class="frame-title" data-testid="new-tab-title">A new tab</h1>
+    <p>This page opened in a new tab. The Frames page is still open in the first one.</p>
+    <div class="frame-row">
+      <button type="button" class="btn" data-testid="new-tab-button" data-hook="button">
+        Click me
+      </button>
+      <p class="outcome" role="status" data-testid="new-tab-result" data-hook="result">
+        Not clicked yet.
+      </p>
+    </div>
+    <p><a href="/pages/frames.html" data-testid="new-tab-back">Open the Frames page here</a></p>
+  </body>
+</html>

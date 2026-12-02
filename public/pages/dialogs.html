@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/fonts/recursive-latin-full.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/exercises.css" />
+    <script src="/js/theme-init.js"></script>
+    <title>Alerts and dialogs · TestLab</title>
+    <script type="module" src="/js/pages/dialogs.js"></script>
+  </head>
+  <body>
+    <div data-slot="header"></div>
+    <main class="wrap">
+      <div class="page-intro">
+        <h1 data-testid="page-title">Alerts and dialogs</h1>
+        <p class="lede">
+          The browser's own alert, confirm and prompt boxes, a native dialog, a custom modal, toasts
+          that go away on their own, and a warning before you leave the page.
+        </p>
+        <div class="tricks" data-testid="page-tricks">
+          <p><strong>Tricks on this page:</strong></p>
+          <ul>
+            <li>
+              Alert, confirm and prompt boxes are not part of the page: handle them with a dialog
+              listener set up before you click. The delayed alert opens 2 seconds after the click.
+            </li>
+            <li>The native dialog closes on <kbd>Esc</kbd> too, and that counts as cancelling.</li>
+            <li>
+              The custom modal fades in, keeps focus inside itself and makes the rest of the page
+              inert until it closes. Its Accept button stays disabled until the box is ticked.
+            </li>
+            <li>
+              Toasts disappear on their own after 2 or 6 seconds. The undo toast gives you 5 seconds
+              to press Undo.
+            </li>
+            <li>
+              With unsaved changes, leaving the page asks first (<code>beforeunload</code>).
+              Browsers only ask after you have interacted with the page, and the wording of the
+              question is the browser's, not the page's.
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercises">
+        <section class="exercise" aria-labelledby="ex-alert">
+          <h2 id="ex-alert">Alert</h2>
+          <p>Open an alert now, or one that waits 2 seconds, and close it.</p>
+          <div class="stage">
+            <button type="button" class="btn" data-testid="alert-button" data-hook="alert-button">
+              Show alert
+            </button>
+            <button
+              type="button"
+              class="btn btn-quiet"
+              data-testid="alert-delayed-button"
+              data-hook="alert-delayed-button"
+            >
+              Show alert in 2 seconds
+            </button>
+          </div>
+          <p class="outcome" role="status" data-testid="alert-result" data-hook="alert-result">
+            No alert shown yet.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-confirm">
+          <h2 id="ex-confirm">Confirm</h2>
+          <p>Answer OK or Cancel.</p>
+          <div class="stage">
+            <button
+              type="button"
+              class="btn"
+              data-testid="confirm-button"
+              data-hook="confirm-button"
+            >
+              Delete the file
+            </button>
+          </div>
+          <p class="outcome" role="status" data-testid="confirm-result" data-hook="confirm-result">
+            Nothing confirmed yet.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-prompt">
+          <h2 id="ex-prompt">Prompt</h2>
+          <p>Type your name into the prompt. It starts filled in with “Tester”.</p>
+          <div class="stage">
+            <button type="button" class="btn" data-testid="prompt-button" data-hook="prompt-button">
+              Ask my name
+            </button>
+          </div>
+          <p class="outcome" role="status" data-testid="prompt-result" data-hook="prompt-result">
+            No name given yet.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-native">
+          <h2 id="ex-native">Native dialog</h2>
+          <p>
+            A <code>&lt;dialog&gt;</code> opened with <code>showModal()</code>. Rename the project
+            and save, or cancel.
+          </p>
+          <div class="stage">
+            <button
+              type="button"
+              class="btn"
+              data-testid="native-dialog-open"
+              data-hook="native-open"
+            >
+              Rename project
+            </button>
+            <span
+              >Project:
+              <strong data-testid="native-name" data-hook="native-name">TestLab</strong></span
+            >
+          </div>
+          <p class="outcome" role="status" data-testid="native-result" data-hook="native-result">
+            Not renamed yet.
+          </p>
+          <dialog
+            class="dialog"
+            aria-labelledby="native-title"
+            data-testid="native-dialog"
+            data-hook="native-dialog"
+          >
+            <form method="dialog" class="form" data-hook="native-form">
+              <h3 id="native-title">Rename project</h3>
+              <div class="field">
+                <label for="native-input">New name</label>
+                <input
+                  id="native-input"
+                  name="name"
+                  required
+                  maxlength="40"
+                  autocomplete="off"
+                  data-testid="native-dialog-input"
+                  data-hook="native-input"
+                />
+              </div>
+              <div class="form-actions">
+                <button type="submit" value="save" class="btn" data-testid="native-dialog-save">
+                  Save
+                </button>
+                <button
+                  type="submit"
+                  value="cancel"
+                  class="btn btn-quiet"
+                  formnovalidate
+                  data-testid="native-dialog-cancel"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </dialog>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-modal">
+          <h2 id="ex-modal">Custom modal</h2>
+          <p>
+            A modal built from a <code>div</code>. Tick the box to enable Accept. <kbd>Esc</kbd>
+            or a click outside closes it.
+          </p>
+          <div class="stage">
+            <button
+              type="button"
+              class="btn"
+              aria-haspopup="dialog"
+              data-testid="modal-open"
+              data-hook="modal-open"
+            >
+              Show the terms
+            </button>
+          </div>
+          <p class="outcome" role="status" data-testid="modal-result" data-hook="modal-result">
+            Terms not accepted yet.
+          </p>
+          <div
+            class="modal-backdrop"
+            hidden
+            data-testid="modal-backdrop"
+            data-hook="modal-backdrop"
+          >
+            <div
+              class="modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="modal-title"
+              aria-describedby="modal-text"
+              data-testid="modal"
+              data-hook="modal"
+            >
+              <h3 id="modal-title">Terms of practice</h3>
+              <p id="modal-text">
+                Everything on this site is made up. Break it as often as you like, then press Reset
+                practice data.
+              </p>
+              <label class="check">
+                <input type="checkbox" data-testid="modal-agree" data-hook="modal-agree" />
+                I have read the terms
+              </label>
+              <div class="form-actions">
+                <button
+                  type="button"
+                  class="btn"
+                  disabled
+                  data-testid="modal-accept"
+                  data-hook="modal-accept"
+                >
+                  Accept
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-quiet"
+                  data-testid="modal-decline"
+                  data-hook="modal-decline"
+                >
+                  Decline
+                </button>
+              </div>
+              <button
+                type="button"
+                class="modal-close"
+                aria-label="Close"
+                data-testid="modal-close"
+                data-hook="modal-close"
+              >
+                ×
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-toasts">
+          <h2 id="ex-toasts">Toasts</h2>
+          <p>
+            Toasts show in the bottom corner and go away on their own. Catch them before they do.
+          </p>
+          <div class="stage">
+            <button
+              type="button"
+              class="btn btn-quiet"
+              data-testid="toast-short"
+              data-hook="toast-short"
+            >
+              2-second toast
+            </button>
+            <button
+              type="button"
+              class="btn btn-quiet"
+              data-testid="toast-long"
+              data-hook="toast-long"
+            >
+              6-second toast
+            </button>
+            <button type="button" class="btn" data-testid="toast-undo" data-hook="toast-undo">
+              Delete, with undo
+            </button>
+          </div>
+          <p class="outcome" role="status" data-testid="toast-result" data-hook="toast-result">
+            No toasts yet.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-unload">
+          <h2 id="ex-unload">Leave-page warning</h2>
+          <p>
+            Type a note to make unsaved changes, then try to leave. Save the note and the warning
+            goes away.
+          </p>
+          <div class="form">
+            <div class="field">
+              <label for="unload-note">Note</label>
+              <textarea
+                id="unload-note"
+                rows="3"
+                data-testid="unload-note"
+                data-hook="unload-note"
+              ></textarea>
+            </div>
+            <div class="form-actions">
+              <button type="button" class="btn" data-testid="unload-save" data-hook="unload-save">
+                Save note
+              </button>
+              <a href="/" data-testid="unload-leave">Leave for the home page</a>
+            </div>
+          </div>
+          <p class="outcome" role="status" data-testid="unload-result" data-hook="unload-result">
+            No unsaved changes.
+          </p>
+        </section>
+      </div>
+    </main>
+    <div data-slot="footer"></div>
+  </body>
+</html>
