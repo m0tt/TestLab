@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/fonts/recursive-latin-full.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/exercises.css" />
+    <script src="/js/theme-init.js"></script>
+    <title>Slow page · TestLab</title>
+    <script type="module" src="/js/pages/slow.js"></script>
+  </head>
+  <body>
+    <div data-slot="header"></div>
+    <main class="wrap">
+      <div class="page-intro">
+        <h1 data-testid="page-title">Slow page</h1>
+        <p class="lede">
+          The server held this page back before sending it. Use it to practise navigation timeouts
+          and waiting for a page to load.
+        </p>
+        <div class="tricks" data-testid="page-tricks">
+          <p>
+            <strong>Tricks on this page:</strong> the wait is <code>?ms=</code> milliseconds (3000
+            when left out, at most 30 000). Nothing is sent before then, not even the first byte, so
+            a navigation timeout shorter than the wait fails. A value that isn’t a whole number in
+            range gets a 400 error instead of the page.
+          </p>
+        </div>
+      </div>
+      <section class="exercise" aria-labelledby="ex-wait">
+        <h2 id="ex-wait">How long it took</h2>
+        <p>Measured by the browser, from asking for the page to its first byte.</p>
+        <p class="outcome" role="status" data-testid="slow-result" data-hook="slow-result">
+          Measuring…
+        </p>
+        <p><a href="/pages/broken.html" data-testid="slow-back">Back to Broken things</a></p>
+      </section>
+    </main>
+    <div data-slot="footer"></div>
+  </body>
+</html>

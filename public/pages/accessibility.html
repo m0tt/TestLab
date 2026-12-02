@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/fonts/recursive-latin-full.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/exercises.css" />
+    <script src="/js/theme-init.js"></script>
+    <title>Accessibility and visual · TestLab</title>
+    <script type="module" src="/js/pages/accessibility.js"></script>
+  </head>
+  <body>
+    <div data-slot="header"></div>
+    <main class="wrap">
+      <div class="page-intro">
+        <h1 data-testid="page-title">Accessibility and visual</h1>
+        <p class="lede">
+          Correct ARIA and live regions next to a set of deliberate accessibility mistakes, a menu
+          that folds up on small screens, the theme, and a card that never changes for screenshot
+          tests.
+        </p>
+        <div class="tricks" data-testid="page-tricks">
+          <p><strong>Tricks on this page:</strong></p>
+          <ul>
+            <li>
+              An accessibility scan of this page fails on purpose: the “Mistakes” section has nine
+              mistakes, and a scan such as axe finds eight of them. The <code>div</code> posing as a
+              button is the one a scan can’t see; only a keyboard test catches it. Turn on “Show the
+              fixed version” (or open the page with <code>?fixed=1</code>) and the same scan should
+              pass. Each mistake is labelled with the WCAG rule it breaks.
+            </li>
+            <li>
+              Live regions announce changes without moving focus: check the text that appears in
+              them rather than waiting for focus.
+            </li>
+            <li>
+              The menu folds up below 768 pixels wide, so set the viewport before testing it. Its
+              Menu button reports <code>aria-expanded</code>, and <kbd>Esc</kbd> closes it.
+            </li>
+            <li>
+              The theme can follow the system setting, so emulating
+              <code>prefers-color-scheme</code>
+              changes the page when “Follow the system” is chosen. The header’s Dark theme switch
+              and the choice here stay in step.
+            </li>
+            <li>
+              The screenshot card has no dates, random data or animation. Compare a screenshot of
+              the card itself (not the whole page) in the same theme, and wait for
+              <code>document.fonts.ready</code>. Take it on a fresh load: tasks, errors or alerts
+              added above the card move it by a fraction of a pixel, which changes the anti-aliasing
+              and so the pixels. <code>?variant=b</code> changes three small things on purpose: the
+              colour of the failed bar, 4 pixels of padding and one word on the button.
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercises">
+        <section class="exercise" aria-labelledby="ex-theme">
+          <h2 id="ex-theme">Theme</h2>
+          <p>Pick a theme. The header’s switch follows.</p>
+          <fieldset class="stage theme-choice">
+            <legend class="visually-hidden">Theme</legend>
+            <label class="check"
+              ><input
+                type="radio"
+                name="theme"
+                value="system"
+                data-testid="theme-system"
+                data-hook="theme-system"
+              />
+              Follow the system</label
+            >
+            <label class="check"
+              ><input
+                type="radio"
+                name="theme"
+                value="light"
+                data-testid="theme-light"
+                data-hook="theme-light"
+              />
+              Light</label
+            >
+            <label class="check"
+              ><input
+                type="radio"
+                name="theme"
+                value="dark"
+                data-testid="theme-dark"
+                data-hook="theme-dark"
+              />
+              Dark</label
+            >
+          </fieldset>
+          <p class="outcome" role="status" data-testid="theme-result" data-hook="theme-result"></p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-live">
+          <h2 id="ex-live">Live regions</h2>
+          <p>Add tasks and raise an alert. Both are announced without moving focus.</p>
+          <div class="stage live-stage">
+            <div class="live-buttons">
+              <button type="button" class="btn" data-testid="live-add" data-hook="live-add">
+                Add a task
+              </button>
+              <button
+                type="button"
+                class="btn btn-quiet"
+                data-testid="live-alert-button"
+                data-hook="live-alert-button"
+              >
+                Raise an alert
+              </button>
+            </div>
+            <ul
+              class="live-tasks"
+              aria-label="Tasks"
+              data-testid="live-tasks"
+              data-hook="live-tasks"
+            ></ul>
+            <div
+              class="notice"
+              role="alert"
+              data-tone="error"
+              data-testid="live-alert"
+              data-hook="live-alert"
+              hidden
+            ></div>
+          </div>
+          <p class="outcome" role="status" data-testid="live-result" data-hook="live-result">
+            No tasks yet.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-form">
+          <h2 id="ex-form">Accessible form</h2>
+          <p>Send it empty to see how errors are linked to their fields.</p>
+          <form class="stage form a11y-form" novalidate data-hook="form">
+            <div
+              class="notice"
+              role="alert"
+              tabindex="-1"
+              data-tone="error"
+              data-testid="form-summary"
+              data-hook="form-summary"
+              hidden
+            ></div>
+            <div class="field">
+              <label for="a11y-email">Email</label>
+              <input
+                id="a11y-email"
+                type="email"
+                autocomplete="email"
+                aria-describedby="a11y-email-hint a11y-email-error"
+                data-testid="form-email"
+                data-hook="form-email"
+              />
+              <p class="field-hint" id="a11y-email-hint">We only use it to send the report.</p>
+              <p
+                class="field-error"
+                id="a11y-email-error"
+                data-testid="form-email-error"
+                data-hook="form-email-error"
+                hidden
+              ></p>
+            </div>
+            <fieldset aria-describedby="a11y-format-error">
+              <legend>Report format</legend>
+              <div class="check-list">
+                <label class="check"
+                  ><input type="radio" name="format" value="pdf" data-testid="form-format-pdf" />
+                  PDF</label
+                >
+                <label class="check"
+                  ><input type="radio" name="format" value="csv" data-testid="form-format-csv" />
+                  CSV</label
+                >
+              </div>
+              <p
+                class="field-error"
+                id="a11y-format-error"
+                data-testid="form-format-error"
+                data-hook="form-format-error"
+                hidden
+              ></p>
+            </fieldset>
+            <div class="form-actions">
+              <button type="submit" class="btn" data-testid="form-submit">Send the report</button>
+            </div>
+          </form>
+          <p class="outcome" role="status" data-testid="form-result" data-hook="form-result">
+            Not sent yet.
+          </p>
+        </section>
+
+        <section class="exercise exercise-wide" aria-labelledby="ex-menu">
+          <h2 id="ex-menu">Menu on small screens</h2>
+          <p>
+            Below 768 pixels wide the links fold into a Menu button. Resize the window to see it.
+          </p>
+          <div class="stage">
+            <nav class="demo-bar" aria-label="Field notes">
+              <span class="demo-brand">Field notes</span>
+              <button
+                type="button"
+                class="btn btn-quiet btn-small demo-toggle"
+                aria-expanded="false"
+                aria-controls="demo-links"
+                data-testid="menu-toggle"
+                data-hook="menu-toggle"
+              >
+                Menu
+              </button>
+              <ul
+                id="demo-links"
+                class="demo-links"
+                data-state="closed"
+                data-testid="menu-links"
+                data-hook="menu-links"
+              >
+                <li><a href="#ex-menu" data-testid="menu-link-runs">Test runs</a></li>
+                <li><a href="#ex-menu" data-testid="menu-link-reports">Reports</a></li>
+                <li><a href="#ex-menu" data-testid="menu-link-flaky">Flaky tests</a></li>
+                <li><a href="#ex-menu" data-testid="menu-link-settings">Settings</a></li>
+              </ul>
+            </nav>
+          </div>
+          <p class="outcome" role="status" data-testid="menu-result" data-hook="menu-result">
+            No link chosen yet.
+          </p>
+        </section>
+
+        <section class="exercise exercise-wide" aria-labelledby="ex-bugs">
+          <h2 id="ex-bugs">Mistakes</h2>
+          <p>Nine accessibility mistakes, each outlined with the rule it breaks.</p>
+          <div class="stage mistakes-stage">
+            <button
+              type="button"
+              role="switch"
+              class="switch"
+              aria-checked="false"
+              data-testid="a11y-fix-toggle"
+              data-hook="fix-toggle"
+            >
+              <span class="switch-track" aria-hidden="true"
+                ><span class="switch-thumb"></span
+              ></span>
+              <span class="switch-label">Show the fixed version</span>
+            </button>
+            <ul
+              class="mistakes"
+              data-version="broken"
+              data-testid="mistakes-broken"
+              data-hook="mistakes-broken"
+            >
+              <li class="mistake">
+                <div class="mistake-specimen" data-rule="1.1.1 Text alternatives">
+                  <img
+                    src="/img/products/books.svg"
+                    width="120"
+                    height="90"
+                    data-testid="bug-image"
+                  />
+                </div>
+                <p class="mistake-note">An image with no <code>alt</code> attribute.</p>
+              </li>
+              <li class="mistake">
+                <div class="mistake-specimen" data-rule="4.1.2 Name, role, value">
+                  <span class="field-label">Search tests</span
+                  ><input class="input" data-testid="bug-input" />
+                </div>
+                <p class="mistake-note">
+                  A text field next to the words “Search tests”, but nothing ties them together: it
+                  has no label.
+                </p>
+              </li>
+              <li class="mistake">
+                <div class="mistake-specimen" data-rule="1.4.3 Contrast (minimum)">
+                  <p class="low-contrast" data-testid="bug-contrast">
+                    Nightly run finished with 3 flaky tests.
+                  </p>
+                </div>
+                <p class="mistake-note">
+                  Pale text on a pale background, far below the 4.5:1 contrast ratio.
+                </p>
+              </li>
+              <li class="mistake">
+                <div class="mistake-specimen" data-rule="2.1.1 Keyboard">
+                  <div
+                    class="fake-button"
+                    data-testid="bug-fake-button"
+                    data-hook="bug-fake-button"
+                  >
+                    Save draft
+                  </div>
+                </div>
+                <p class="mistake-note">
+                  A <code>div</code> styled as a button: it reacts to a click, but has no role and
+                  can’t be reached with <kbd>Tab</kbd>.
+                </p>
+              </li>
+              <li class="mistake">
+                <div class="mistake-specimen" data-rule="2.4.4 Link purpose">
+                  <a href="#ex-bugs" class="icon-link" data-testid="bug-icon-link"
+                    ><svg
+                      viewBox="0 0 24 24"
+                      width="22"
+                      height="22"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path
+                        d="M4 12h12m-5-5 5 5-5 5"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      /></svg
+                  ></a>
+                </div>
+                <p class="mistake-note">A link that is only an icon, so it has no name.</p>
+              </li>
+              <li class="mistake">
+                <div class="mistake-specimen" data-rule="2.4.3 Focus order">
+                  <button
+                    type="button"
+                    class="btn btn-quiet btn-small"
+                    tabindex="3"
+                    data-testid="bug-tabindex"
+                  >
+                    Jump the queue
+                  </button>
+                </div>
+                <p class="mistake-note">
+                  A positive <code>tabindex</code>, so <kbd>Tab</kbd> visits this button before the
+                  rest of the page.
+                </p>
+              </li>
+              <li class="mistake">
+                <div class="mistake-specimen" data-rule="4.1.2 Name, role, value">
+                  <div aria-hidden="true">
+                    <button
+                      type="button"
+                      class="btn btn-quiet btn-small"
+                      data-testid="bug-hidden-button"
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                </div>
+                <p class="mistake-note">
+                  A focusable button inside <code>aria-hidden="true"</code>: keyboard users reach
+                  it, screen readers don’t announce it.
+                </p>
+              </li>
+              <li class="mistake">
+                <div class="mistake-specimen" data-rule="1.3.1 Info and relationships">
+                  <h5 class="mistake-heading" data-testid="bug-heading">Results</h5>
+                </div>
+                <p class="mistake-note">
+                  A level-5 heading straight after a level-2 one: levels 3 and 4 are skipped.
+                </p>
+              </li>
+              <li class="mistake">
+                <div class="mistake-specimen" data-rule="4.1.2 Name, role, value">
+                  <span
+                    class="fake-check"
+                    role="checkbox"
+                    tabindex="0"
+                    data-testid="bug-fake-checkbox"
+                    >Remember me</span
+                  >
+                </div>
+                <p class="mistake-note">
+                  An element with <code>role="checkbox"</code> but no <code>aria-checked</code>, so
+                  it has no state to announce.
+                </p>
+              </li>
+            </ul>
+            <ul
+              class="mistakes"
+              data-version="fixed"
+              data-testid="mistakes-fixed"
+              data-hook="mistakes-fixed"
+              hidden
+            >
+              <li class="mistake">
+                <div class="mistake-specimen" data-rule="1.1.1 Text alternatives">
+                  <img
+                    src="/img/products/books.svg"
+                    width="120"
+                    height="90"
+                    alt="Book cover of the field guide"
+                    data-testid="fixed-image"
+                  />
+                </div>
+                <p class="mistake-note">
+                  The image has <code>alt</code> text that says what it shows.
+                </p>
+              </li>
+              <li class="mistake">
+                <div class="mistake-specimen" data-rule="4.1.2 Name, role, value">
+                  <label class="field-label" for="fixed-input">Search tests</label
+                  ><input id="fixed-input" class="input" data-testid="fixed-input" />
+                </div>
+                <p class="mistake-note">The field has a visible <code>&lt;label&gt;</code>.</p>
+              </li>
+              <li class="mistake">
+                <div class="mistake-specimen" data-rule="1.4.3 Contrast (minimum)">
+                  <p data-testid="fixed-contrast">Nightly run finished with 3 flaky tests.</p>
+                </div>
+                <p class="mistake-note">The text uses the normal ink colour.</p>
+              </li>
+              <li class="mistake">
+                <div class="mistake-specimen" data-rule="2.1.1 Keyboard">
+                  <button
+                    type="button"
+                    class="btn btn-small"
+                    data-testid="fixed-button"
+                    data-hook="fixed-button"
+                  >
+                    Save draft
+                  </button>
+                </div>
+                <p class="mistake-note">
+                  A real <code>&lt;button&gt;</code>: focusable, and it works with
+                  <kbd>Enter</kbd> and <kbd>Space</kbd>.
+                </p>
+              </li>
+              <li class="mistake">
+                <div class="mistake-specimen" data-rule="2.4.4 Link purpose">
+                  <a href="#ex-bugs" class="icon-link" data-testid="fixed-icon-link"
+                    ><svg
+                      viewBox="0 0 24 24"
+                      width="22"
+                      height="22"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path
+                        d="M4 12h12m-5-5 5 5-5 5"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      /></svg
+                    ><span class="visually-hidden">Back to the top of this section</span></a
+                  >
+                </div>
+                <p class="mistake-note">The icon link has hidden text that names it.</p>
+              </li>
+              <li class="mistake">
+                <div class="mistake-specimen" data-rule="2.4.3 Focus order">
+                  <button
+                    type="button"
+                    class="btn btn-quiet btn-small"
+                    data-testid="fixed-tabindex"
+                  >
+                    Wait your turn
+                  </button>
+                </div>
+                <p class="mistake-note">
+                  No <code>tabindex</code>: the button is reached in reading order.
+                </p>
+              </li>
+              <li class="mistake">
+                <div class="mistake-specimen" data-rule="4.1.2 Name, role, value">
+                  <div>
+                    <button
+                      type="button"
+                      class="btn btn-quiet btn-small"
+                      data-testid="fixed-hidden-button"
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                </div>
+                <p class="mistake-note">The wrapper no longer hides the button.</p>
+              </li>
+              <li class="mistake">
+                <div class="mistake-specimen" data-rule="1.3.1 Info and relationships">
+                  <h3 class="mistake-heading" data-testid="fixed-heading">Results</h3>
+                </div>
+                <p class="mistake-note">The heading is level 3, one below the section’s heading.</p>
+              </li>
+              <li class="mistake">
+                <div class="mistake-specimen" data-rule="4.1.2 Name, role, value">
+                  <label class="check"
+                    ><input type="checkbox" data-testid="fixed-checkbox" /> Remember me</label
+                  >
+                </div>
+                <p class="mistake-note">A native checkbox, which has its state built in.</p>
+              </li>
+            </ul>
+          </div>
+          <p class="outcome" role="status" data-testid="bugs-result" data-hook="bugs-result"></p>
+        </section>
+
+        <section class="exercise exercise-wide" aria-labelledby="ex-shot">
+          <h2 id="ex-shot">Screenshot card</h2>
+          <p>This card looks the same on every load. Take a screenshot of it and compare.</p>
+          <div class="stage shot-stage">
+            <article
+              class="shot-card"
+              aria-labelledby="shot-title"
+              data-variant="a"
+              data-testid="shot-card"
+              data-hook="shot-card"
+            >
+              <h3 id="shot-title" class="shot-title">Weekly test run</h3>
+              <p class="shot-summary">412 passed, 9 failed and 3 skipped across 7 nightly runs.</p>
+              <svg
+                class="shot-chart"
+                viewBox="0 0 280 120"
+                role="img"
+                aria-labelledby="shot-chart-title"
+                data-hook="shot-chart"
+              >
+                <title id="shot-chart-title">
+                  Failed tests per night, Monday to Sunday: 1, 0, 2, 0, 4, 1, 1
+                </title>
+                <g class="shot-bars">
+                  <rect x="10" y="80" width="28" height="20" />
+                  <rect x="50" y="98" width="28" height="2" />
+                  <rect x="90" y="60" width="28" height="40" />
+                  <rect x="130" y="98" width="28" height="2" />
+                  <rect class="shot-worst" x="170" y="20" width="28" height="80" />
+                  <rect x="210" y="80" width="28" height="20" />
+                  <rect x="250" y="80" width="28" height="20" />
+                </g>
+                <g class="shot-days">
+                  <text x="24" y="116">M</text>
+                  <text x="64" y="116">T</text>
+                  <text x="104" y="116">W</text>
+                  <text x="144" y="116">T</text>
+                  <text x="184" y="116">F</text>
+                  <text x="224" y="116">S</text>
+                  <text x="264" y="116">S</text>
+                </g>
+              </svg>
+              <div class="shot-footer">
+                <span class="status" data-status="cancelled">9 failed</span>
+                <button
+                  type="button"
+                  class="btn btn-small"
+                  data-testid="shot-button"
+                  data-hook="shot-button"
+                >
+                  Rerun failed
+                </button>
+              </div>
+            </article>
+          </div>
+          <p class="outcome" role="status" data-testid="shot-result" data-hook="shot-result"></p>
+        </section>
+      </div>
+    </main>
+    <div data-slot="footer"></div>
+  </body>
+</html>

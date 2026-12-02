@@ -29,7 +29,7 @@ Choices made: **Node + Express + TypeScript** backend, **vanilla HTML/CSS/JS** f
 | M12 | Pages: Upload & download, Widgets | [x] |
 | M13 | Page: Mini shop (end-to-end flow) | [x] |
 | M14 | Pages: Storage & cookies, Network & realtime (+ WebSocket/SSE server) | [x] |
-| M15 | Pages: Accessibility & visual, Broken things | [ ] |
+| M15 | Pages: Accessibility & visual, Broken things | [x] |
 | M16 | Docker & README | [ ] |
 
 ---
@@ -285,9 +285,17 @@ TestLab_AI_ver2/
 - Network: a slow request (1/3/5 s, Cancel aborts it), a failing request for a chosen status, the flaky endpoint with optional three retries listing every attempt, geolocation (grant and fake it in the test; denied, unavailable and timeout are reported), the chat (connect with a nickname, prefilled from the account; a lost connection is not reopened by itself) and the ticker (30 events; Stop then Start resumes from the last ID). Clipboard permissions were left out here because the Mouse and keyboard page already covers them.
 - Found while testing: in a `.stage` turned into a column, `flex-wrap: wrap` makes each line as wide as its content, so the chat spilled out of its box at 390px; these stages use `nowrap`.
 
-## M15 — Pages: Accessibility & visual, Broken things  [ ]
-- [ ] **16. Accessibility & visual**: correct ARIA and live regions, a section with deliberate a11y bugs, a mobile menu below 768px, dark-mode toggle, a stable page for screenshot comparison
-- [ ] **17. Broken things**: broken images, 404/500 links, console errors, an uncaught JS exception, a slow-loading page
+## M15 — Pages: Accessibility & visual, Broken things  [x]
+- [x] **16. Accessibility & visual**: correct ARIA and live regions, a section with deliberate a11y bugs, a mobile menu below 768px, dark-mode toggle, a stable page for screenshot comparison
+- [x] **17. Broken things**: broken images, 404/500 links, console errors, an uncaught JS exception, a slow-loading page
+
+**Decisions made while building:**
+- Pages: `/pages/accessibility.html`, `/pages/broken.html` and `/pages/slow.html` (reached from Broken things), in the exercise-grid layout.
+- Accessibility: a theme choice (follow the system, light, dark) that drives the same setting as the header switch (`layout.js` now exports `setTheme`, `themeChoice` and `isDark`, and the header switch also follows an emulated `prefers-color-scheme`); live regions (a polite task count, an assertive alert); a form whose errors are tied to fields with `aria-invalid`/`aria-describedby` plus a focused error summary; a demo nav bar whose links fold behind a Menu button (`aria-expanded`, Esc) below 768px.
+- Mistakes: nine deliberate ones, each outlined in the fail colour with the WCAG rule it breaks (missing alt, unlabelled field, low contrast, a `div` posing as a button, an icon-only link, a positive tabindex, a focusable element inside `aria-hidden`, a skipped heading level, `role="checkbox"` without `aria-checked`). axe finds eight; the `div` button needs a keyboard test, and the page says so. "Show the fixed version" (or `?fixed=1`) swaps in correct markup, and the whole page then scans clean with axe in light and dark.
+- Screenshot card: fixed size and content, no motion; identical across reloads. `?variant=b` changes the failed bar's colour, 4px of padding and one word. Found while testing: content added above the card moves it by a fraction of a pixel, which changes the anti-aliasing, so the page says to compare on a fresh load.
+- Broken things, on every load: two images fail with 404 and 500, a third is a stylesheet served with 200 that fails only as an image (`naturalWidth` 0), plus one `console.error`, one `console.warn` and one uncaught exception (thrown from a timer, so the page keeps working). Buttons add a logged error, a warning, an error with an object, a thrown error and an unhandled rejection. Links go to a working page, a missing page (404), `/api/status/500` and a missing anchor; "Check the links" sends a HEAD request per link. "What the page caught" records what the page itself saw (console calls still reach the console).
+- Slow page: `server/routes/pages.ts` (which now also holds the login guards) holds `/pages/slow.html` back for `?ms=` (default 3000, at most `MAX_DELAY_MS`; out of range is a 400) before the static file is sent, so the navigation itself is slow.
 
 ## M16 — Docker & README  [ ]
 - [ ] `Dockerfile` (multi-stage, Node 24 slim) and `docker-compose.yml` (port 3000, a volume for the SQLite file)

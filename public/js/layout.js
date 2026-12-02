@@ -6,21 +6,46 @@ import { isXrayOn, setXray } from './xray.js';
 
 const THEME_KEY = 'testlab.theme';
 
-function isDark() {
+const darkQuery = matchMedia('(prefers-color-scheme: dark)');
+let themeSwitch;
+
+export function isDark() {
   const chosen = document.documentElement.dataset.theme;
   if (chosen) return chosen === 'dark';
-  return matchMedia('(prefers-color-scheme: dark)').matches;
+  return darkQuery.matches;
 }
 
-function setTheme(dark) {
-  const theme = dark ? 'dark' : 'light';
-  document.documentElement.dataset.theme = theme;
+/** The saved choice: 'light', 'dark', or 'system' when none is saved. */
+export function themeChoice() {
+  const chosen = document.documentElement.dataset.theme;
+  return chosen === 'light' || chosen === 'dark' ? chosen : 'system';
+}
+
+/**
+ * Sets the theme to 'light', 'dark' or 'system' (follow the operating system), saves it, keeps
+ * the header's Dark theme switch in step and fires `testlab:themechange` on the document.
+ */
+export function setTheme(choice) {
+  if (choice === 'system') delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = choice;
   try {
-    localStorage.setItem(THEME_KEY, theme);
+    if (choice === 'system') localStorage.removeItem(THEME_KEY);
+    else localStorage.setItem(THEME_KEY, choice);
   } catch {
     // Storage blocked: the theme still changes for this page.
   }
+  syncThemeSwitch();
 }
+
+function syncThemeSwitch() {
+  themeSwitch?.setAttribute('aria-checked', String(isDark()));
+  document.dispatchEvent(new CustomEvent('testlab:themechange'));
+}
+
+// Following the system: a change there (or an emulated one in a test) changes the page too.
+darkQuery.addEventListener('change', () => {
+  if (themeChoice() === 'system') syncThemeSwitch();
+});
 
 /** An on/off switch: a button with role="switch" whose state is aria-checked. */
 function switchButton({ label, testid, checked, onChange }) {
@@ -138,12 +163,12 @@ function renderHeader() {
           checked: hard,
           onChange: setHardMode,
         }),
-        switchButton({
+        (themeSwitch = switchButton({
           label: 'Dark theme',
           testid: 'theme-toggle',
           checked: isDark(),
-          onChange: setTheme,
-        }),
+          onChange: (dark) => setTheme(dark ? 'dark' : 'light'),
+        })),
       ),
     ),
   );

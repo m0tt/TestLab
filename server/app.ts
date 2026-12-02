@@ -3,7 +3,7 @@ import express from 'express';
 import type { Database } from 'better-sqlite3';
 import { config } from './config.js';
 import { apiNotFound, errorHandler } from './middleware/errors.js';
-import { requirePageSession, sessionMiddleware } from './middleware/auth.js';
+import { sessionMiddleware } from './middleware/auth.js';
 import { requestId } from './middleware/requestId.js';
 import { createChatRoom, type ChatRoom } from './realtime/chat.js';
 import { createAdminRouter } from './routes/admin.js';
@@ -13,6 +13,7 @@ import { createDownloadRouter } from './routes/download.js';
 import { createFilesRouter } from './routes/files.js';
 import { healthRouter } from './routes/health.js';
 import { createOrdersRouter } from './routes/orders.js';
+import { createPagesRouter } from './routes/pages.js';
 import { createProductsRouter } from './routes/products.js';
 import { createStreamRouter } from './routes/stream.js';
 import { createTestingRouter } from './routes/testing.js';
@@ -60,11 +61,7 @@ export function createApp(db: Database, chat: ChatRoom = createChatRoom()) {
   app.use('/api', apiNotFound);
   app.use('/api-docs', createDocsRouter());
 
-  // Pages that need a logged-in session; checked before static files are served.
-  app.get(
-    ['/pages/dashboard.html', '/pages/checkout.html', '/pages/order.html', '/pages/orders.html'],
-    requirePageSession(db),
-  );
+  app.use(createPagesRouter(db));
   app.use(express.static(config.publicDir));
 
   app.use(errorHandler);

@@ -2097,3 +2097,360 @@ body.frame-doc-inner {
     width: 100%;
   }
 }
+
+/* ---- Accessibility and visual (M15) ---- */
+
+.theme-choice,
+.live-stage,
+.mistakes-stage {
+  flex-flow: column nowrap;
+  align-items: flex-start;
+}
+
+.live-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.live-tasks {
+  padding-left: var(--space-5);
+}
+
+.live-tasks:empty {
+  display: none;
+}
+
+/* A form inside a stage keeps the form's own vertical rhythm. */
+.a11y-form {
+  display: block;
+}
+
+/* The demo navigation bar: links in a row, folded behind Menu below 768px. */
+.demo-bar {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+  background: var(--sheet);
+}
+
+.demo-brand {
+  --casl: 1;
+  font-weight: 800;
+}
+
+.demo-toggle {
+  display: none;
+}
+
+.demo-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin-left: auto;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 767.98px) {
+  .demo-toggle {
+    display: inline-flex;
+    margin-left: auto;
+  }
+
+  .demo-links {
+    flex-basis: 100%;
+    flex-direction: column;
+    margin-left: 0;
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--rule);
+  }
+
+  .demo-links[data-state='closed'] {
+    display: none;
+  }
+}
+
+/*
+ * Each mistake wears the inspector's highlight, in the fail colour, with the WCAG rule as its
+ * tag; the fixed version wears it in the pass colour.
+ */
+.mistakes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: var(--space-6) var(--space-5);
+  width: 100%;
+  padding: var(--space-4) 0 0;
+  list-style: none;
+}
+
+.mistake {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: none;
+}
+
+.mistake-specimen {
+  --mark: var(--fail);
+  --mark-fill: var(--fail-fill);
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 5.5rem;
+  padding: var(--space-5) var(--space-4) var(--space-4);
+  border: 1.5px dashed var(--mark);
+  border-radius: var(--radius-m);
+  background: var(--sheet);
+}
+
+.mistakes[data-version='fixed'] .mistake-specimen {
+  --mark: var(--pass);
+  --mark-fill: var(--pass-fill);
+}
+
+.mistake-specimen::before {
+  --mono: 1;
+  content: attr(data-rule);
+  position: absolute;
+  top: -0.75rem;
+  left: var(--space-3);
+  padding: 0 0.45rem;
+  border-radius: var(--radius-s);
+  background: var(--mark);
+  color: var(--sheet);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.5rem;
+  white-space: nowrap;
+}
+
+.mistake-note {
+  color: var(--graphite);
+  font-size: var(--step--1);
+}
+
+.mistake-heading {
+  font-size: var(--step-1);
+}
+
+.mistake-specimen .input {
+  flex: 1 1 10rem;
+  width: auto;
+}
+
+/* Deliberately too pale: the contrast mistake. */
+.low-contrast {
+  color: var(--rule);
+}
+
+/* Looks like a button, isn't one: the keyboard mistake. */
+.fake-button {
+  padding: var(--space-1) var(--space-3);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-m);
+  background: var(--ink);
+  color: var(--sheet);
+  font-size: var(--step--1);
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+
+.fake-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+
+.fake-check::before {
+  content: '';
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius-s);
+  background: var(--sheet);
+}
+
+.icon-link {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: 50%;
+}
+
+/* The screenshot card: fixed size, fixed content, no motion. */
+.shot-stage {
+  justify-content: center;
+}
+
+.shot-card {
+  --pad-x: var(--space-5);
+  width: 30rem;
+  max-width: 100%;
+  padding: var(--space-5) var(--pad-x);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+  background: var(--sheet);
+}
+
+.shot-card > * + * {
+  margin-top: var(--space-4);
+}
+
+.shot-title {
+  font-size: var(--step-2);
+}
+
+.shot-summary {
+  color: var(--graphite);
+}
+
+.shot-chart {
+  width: 100%;
+  height: auto;
+}
+
+.shot-bars rect {
+  fill: var(--rule-strong);
+}
+
+.shot-bars .shot-worst {
+  fill: var(--fail);
+}
+
+.shot-days text {
+  fill: var(--graphite);
+  font-size: 11px;
+  text-anchor: middle;
+}
+
+.shot-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* Variant B: three small, named differences for a screenshot diff to find. */
+.shot-card[data-variant='b'] {
+  --pad-x: calc(var(--space-5) + 4px);
+}
+
+.shot-card[data-variant='b'] .shot-worst {
+  fill: var(--inspector);
+}
+
+/* ---- Broken things (M15) ---- */
+
+.images-stage {
+  gap: var(--space-5);
+}
+
+.broken-figure {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+  font-size: var(--step--1);
+}
+
+/* A broken image shows its alt text inside the same fixed box as a working one. */
+.broken-figure img {
+  width: 160px;
+  height: 120px;
+  object-fit: cover;
+  border: 1.5px solid var(--rule);
+  border-radius: var(--radius-s);
+  background: var(--sheet);
+  color: var(--graphite);
+  font-size: var(--step--1);
+}
+
+.broken-figure[data-state='broken'] img {
+  border-style: dashed;
+  border-color: var(--fail);
+}
+
+.broken-figure[data-state='broken'] figcaption {
+  color: var(--fail);
+  font-weight: 600;
+}
+
+.links-stage,
+.caught-stage {
+  flex-flow: column nowrap;
+  align-items: flex-start;
+}
+
+.broken-links {
+  display: grid;
+  gap: var(--space-1);
+  padding-left: var(--space-5);
+}
+
+/* What the page caught, laid out like a console: one row per problem, newest last. */
+.caught {
+  --mono: 1;
+  width: 100%;
+  max-height: 18rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+  background: var(--sheet);
+  font-size: var(--step--1);
+  list-style: none;
+}
+
+.caught:empty {
+  display: none;
+}
+
+.caught li {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: var(--space-3);
+  max-width: none;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--rule);
+  border-left: 3px solid var(--fail);
+}
+
+.caught li:last-child {
+  border-bottom: 0;
+}
+
+.caught li[data-kind='warning'] {
+  border-left-color: var(--rule-strong);
+}
+
+.caught-kind {
+  color: var(--fail);
+  font-weight: 600;
+}
+
+.caught li[data-kind='warning'] .caught-kind {
+  color: var(--graphite);
+}
+
+.caught-text {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 40rem) {
+  .caught li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}

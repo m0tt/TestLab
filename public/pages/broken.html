@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/fonts/recursive-latin-full.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/exercises.css" />
+    <script src="/js/theme-init.js"></script>
+    <title>Broken things · TestLab</title>
+    <script type="module" src="/js/pages/broken.js"></script>
+  </head>
+  <body>
+    <div data-slot="header"></div>
+    <main class="wrap">
+      <div class="page-intro">
+        <h1 data-testid="page-title">Broken things</h1>
+        <p class="lede">
+          A page that goes wrong on purpose: images that don’t load, links to pages that fail,
+          console errors, uncaught exceptions and a page that takes its time. Use it to practise
+          tests that notice when something breaks.
+        </p>
+        <div class="tricks" data-testid="page-tricks">
+          <p><strong>Tricks on this page:</strong></p>
+          <ul>
+            <li>
+              This is the one page that is not clean on load. While it loads, three images fail (two
+              of them with a 404 or 500 in the console), the page logs one error and one warning,
+              and it throws one uncaught exception. The page keeps working.
+            </li>
+            <li>
+              One broken image comes back with 200 OK but isn’t an image, so only its size gives it
+              away (<code>naturalWidth</code> is 0).
+            </li>
+            <li>
+              The link check sends a request per link, so the failing links add their own console
+              errors. The missing anchor doesn’t fail at all: the browser just stays put.
+            </li>
+            <li>
+              The buttons add more on demand. A thrown error and an unhandled promise rejection are
+              <code>pageerror</code>s in Playwright, not console messages.
+            </li>
+            <li>
+              “What the page caught” lists everything the page itself noticed, so you can compare it
+              with what your test collected.
+            </li>
+            <li>
+              The slow page sends nothing at all until its delay has passed, so the navigation
+              itself is slow.
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercises">
+        <section class="exercise exercise-wide" aria-labelledby="ex-images">
+          <h2 id="ex-images">Broken images</h2>
+          <p>One of these four images loads. Find the other three.</p>
+          <div class="stage images-stage">
+            <figure class="broken-figure">
+              <img
+                src="/img/products/home.svg"
+                alt="Home range product photo"
+                width="160"
+                height="120"
+                data-testid="image-ok"
+                data-hook="image-ok"
+              />
+              <figcaption>Loads</figcaption>
+            </figure>
+            <figure class="broken-figure">
+              <img
+                src="/img/products/garden.svg"
+                alt="Garden range product photo"
+                width="160"
+                height="120"
+                data-testid="image-missing"
+                data-hook="image-missing"
+              />
+              <figcaption>Missing file (404)</figcaption>
+            </figure>
+            <figure class="broken-figure">
+              <img
+                src="/api/status/500"
+                alt="Product photo from a failing server"
+                width="160"
+                height="120"
+                data-testid="image-server-error"
+                data-hook="image-server-error"
+              />
+              <figcaption>Server error (500)</figcaption>
+            </figure>
+            <figure class="broken-figure">
+              <img
+                src="/css/base.css"
+                alt="Product photo that is really a stylesheet"
+                width="160"
+                height="120"
+                data-testid="image-wrong-type"
+                data-hook="image-wrong-type"
+              />
+              <figcaption>Not an image (200)</figcaption>
+            </figure>
+          </div>
+          <p class="outcome" role="status" data-testid="images-result" data-hook="images-result">
+            Checking the images…
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-links">
+          <h2 id="ex-links">Broken links</h2>
+          <p>Follow a link, or check them all from the page.</p>
+          <div class="stage links-stage">
+            <ul class="broken-links" data-hook="links">
+              <li><a href="/pages/forms.html" data-testid="link-ok">A working page</a></li>
+              <li>
+                <a href="/pages/no-such-page.html" data-testid="link-not-found"
+                  >A page that doesn’t exist</a
+                >
+              </li>
+              <li><a href="/api/status/500" data-testid="link-server-error">A server error</a></li>
+              <li>
+                <a href="#no-such-section" data-testid="link-missing-anchor"
+                  >A section that isn’t on this page</a
+                >
+              </li>
+            </ul>
+            <button type="button" class="btn" data-testid="links-check" data-hook="links-check">
+              Check the links
+            </button>
+          </div>
+          <p class="outcome" role="status" data-testid="links-result" data-hook="links-result">
+            Links not checked yet.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-console">
+          <h2 id="ex-console">Console messages</h2>
+          <p>Write to the browser console.</p>
+          <div class="stage">
+            <button type="button" class="btn" data-testid="console-error" data-hook="console-error">
+              Log an error
+            </button>
+            <button
+              type="button"
+              class="btn btn-quiet"
+              data-testid="console-warning"
+              data-hook="console-warning"
+            >
+              Log a warning
+            </button>
+            <button
+              type="button"
+              class="btn btn-quiet"
+              data-testid="console-object"
+              data-hook="console-object"
+            >
+              Log an error with details
+            </button>
+          </div>
+          <p class="outcome" role="status" data-testid="console-result" data-hook="console-result">
+            Nothing logged from here yet.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-errors">
+          <h2 id="ex-errors">Uncaught errors</h2>
+          <p>Make the page fail without catching it.</p>
+          <div class="stage">
+            <button type="button" class="btn" data-testid="errors-throw" data-hook="errors-throw">
+              Throw an error
+            </button>
+            <button
+              type="button"
+              class="btn btn-quiet"
+              data-testid="errors-reject"
+              data-hook="errors-reject"
+            >
+              Reject a promise
+            </button>
+          </div>
+          <p class="outcome" role="status" data-testid="errors-result" data-hook="errors-result">
+            Nothing thrown from here yet.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-slow-page">
+          <h2 id="ex-slow-page">Slow page</h2>
+          <p>Open a page that the server holds back before sending anything.</p>
+          <div class="stage">
+            <a class="btn" href="/pages/slow.html" data-testid="slow-page-3" data-hook="slow-page-3"
+              >Open after 3 seconds</a
+            >
+            <a
+              class="btn btn-quiet"
+              href="/pages/slow.html?ms=10000"
+              data-testid="slow-page-10"
+              data-hook="slow-page-10"
+              >Open after 10 seconds</a
+            >
+          </div>
+          <p class="outcome" role="status" data-testid="slow-page-result">Both open in this tab.</p>
+        </section>
+
+        <section class="exercise exercise-wide" aria-labelledby="ex-caught">
+          <h2 id="ex-caught">What the page caught</h2>
+          <p>Every error, warning and failed resource this page noticed, oldest first.</p>
+          <div class="stage caught-stage">
+            <ol
+              class="caught"
+              aria-label="Caught problems"
+              data-testid="caught-list"
+              data-hook="caught-list"
+            ></ol>
+            <button
+              type="button"
+              class="btn btn-quiet btn-small"
+              data-testid="caught-clear"
+              data-hook="caught-clear"
+            >
+              Clear the list
+            </button>
+          </div>
+          <p class="outcome" role="status" data-testid="caught-result" data-hook="caught-result">
+            Nothing caught yet.
+          </p>
+        </section>
+      </div>
+    </main>
+    <div data-slot="footer"></div>
+  </body>
+</html>
