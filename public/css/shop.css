@@ -64,14 +64,14 @@
 }
 
 .trail-steps li[data-state='current'] > :first-child {
-  color: var(--inspector);
+  color: var(--accent);
   font-weight: 700;
 }
 
 .trail-steps li[data-state='current'] > :first-child::before {
-  border-color: var(--inspector);
-  background: var(--inspector);
-  color: var(--inspector-ink);
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 
 .trail-count {

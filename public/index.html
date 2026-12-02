@@ -73,8 +73,12 @@
           <h2 id="pages-title">Practice pages</h2>
           <p>
             Grouped by what they train. Hover a page to see its test ID, or switch on
-            <strong>Show test IDs</strong> in the header to see every one on a page.
+            <strong>Show test IDs</strong> in the header to see every one on a page. Each group has
+            its own colour, and its pages wear it too.
           </p>
+          <nav aria-label="Page groups">
+            <ul class="group-index" data-hook="group-index"></ul>
+          </nav>
         </div>
         <div class="catalogue-groups" data-hook="catalogue"></div>
         <noscript><p>The page list needs JavaScript.</p></noscript>

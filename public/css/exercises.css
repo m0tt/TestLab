@@ -15,6 +15,7 @@
 .exercise {
   padding: var(--space-5);
   border: 1px solid var(--rule);
+  border-top: 4px solid var(--accent);
   border-radius: var(--radius-m);
   background: var(--sheet);
 }
@@ -24,6 +25,7 @@
 }
 
 .exercise h2 {
+  color: var(--accent);
   font-size: var(--step-2);
 }
 
@@ -40,9 +42,9 @@
   gap: var(--space-3);
   min-height: 6rem;
   padding: var(--space-4);
-  border: 1px dashed var(--rule-strong);
+  border: 1px dashed color-mix(in srgb, var(--accent) 45%, var(--rule-strong));
   border-radius: var(--radius-m);
-  background: var(--pad);
+  background: color-mix(in srgb, var(--accent) 9%, var(--pad));
 }
 
 .stage-tall {

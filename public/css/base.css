@@ -36,6 +36,15 @@
   --fail: #c2362b;
   --fail-fill: #f8dfdb;
 
+  /* Group colours: each catalogue group (catalogue.js) has one, and every page in the group
+     wears it through --accent (see [data-group] below). Hazard amber stays for Hard mode. */
+  --group-input: #6a46e0;
+  --group-data: #00796d;
+  --group-browser: #c42c66;
+  --group-whole: #4a7c10;
+  --group-quality: #bb4a0c;
+  --accent-ink: #ffffff;
+
   /* Type: one variable family. --mono and --casl drive Recursive's MONO and CASL axes. */
   --font: 'Recursive', ui-sans-serif, system-ui, sans-serif;
   --mono: 0;
@@ -82,6 +91,12 @@
   --pass-fill: #173326;
   --fail: #f07a6e;
   --fail-fill: #3a1d1b;
+  --group-input: #a990ff;
+  --group-data: #3cc9b6;
+  --group-browser: #ff7fa9;
+  --group-whole: #9fd15a;
+  --group-quality: #ff9a5e;
+  --accent-ink: #12181f;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -100,7 +115,39 @@
     --pass-fill: #173326;
     --fail: #f07a6e;
     --fail-fill: #3a1d1b;
+    --group-input: #a990ff;
+    --group-data: #3cc9b6;
+    --group-browser: #ff7fa9;
+    --group-whole: #9fd15a;
+    --group-quality: #ff9a5e;
+    --accent-ink: #12181f;
   }
+}
+
+/* The group colour. Pages set data-group on <html>; the home page sets it on each group.
+   Without a group (home, API pages) the accent is the inspector blue. */
+:root {
+  --accent: var(--inspector);
+}
+
+[data-group='input'] {
+  --accent: var(--group-input);
+}
+
+[data-group='data'] {
+  --accent: var(--group-data);
+}
+
+[data-group='browser'] {
+  --accent: var(--group-browser);
+}
+
+[data-group='whole'] {
+  --accent: var(--group-whole);
+}
+
+[data-group='quality'] {
+  --accent: var(--group-quality);
 }
 
 /* ---- Reset ---- */

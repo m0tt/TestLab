@@ -33,19 +33,37 @@ function entry(page) {
   );
 }
 
-function group(g, index) {
-  const headingId = `group-${index}`;
+function group(g) {
+  const headingId = `group-${g.key}`;
   return h(
     'section',
-    { class: 'group', 'aria-labelledby': headingId },
+    { class: 'group', 'aria-labelledby': headingId, dataset: { group: g.key } },
     h('div', { class: 'group-head' }, h('h3', { id: headingId }, g.title), h('p', {}, g.summary)),
     h('ul', { class: 'entries' }, g.pages.map(entry)),
   );
 }
 
+const pageCount = (n) => (n === 1 ? '1 page' : `${n} pages`);
+
 startPage({
   init() {
     document.querySelector('[data-hook="catalogue"]').replaceChildren(...GROUPS.map(group));
+    document
+      .querySelector('[data-hook="group-index"]')
+      .replaceChildren(
+        ...GROUPS.map((g) =>
+          h(
+            'li',
+            { dataset: { group: g.key } },
+            h(
+              'a',
+              { href: `#group-${g.key}`, dataset: { testid: `group-link-${g.key}` } },
+              h('span', { class: 'group-index-name' }, g.title),
+              h('span', { class: 'group-index-count' }, pageCount(g.pages.length)),
+            ),
+          ),
+        ),
+      );
 
     const button = document.querySelector('[data-hook="specimen-button"]');
     const result = document.querySelector('[data-hook="specimen-result"]');

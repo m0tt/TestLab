@@ -1,10 +1,13 @@
 /**
  * Every practice page, grouped by what it trains. The home page is built from this list.
  * When a page is built (M8–M15), set `built: true` so its entry becomes a link.
+ * Each group has a `key` that picks its colour (`data-group` in base.css); every page in a group
+ * carries the same `data-group` on its `<html>` element.
  * The test ID of each entry is `page-card-<slug>`; the page lives at `/pages/<slug>.html`.
  */
 export const GROUPS = [
   {
+    key: 'input',
     title: 'Input',
     summary: 'Typing, clicking, dragging and keyboard work.',
     pages: [
@@ -46,6 +49,7 @@ export const GROUPS = [
     ],
   },
   {
+    key: 'data',
     title: 'Data and timing',
     summary: 'Content that is large, sorted, paged or late.',
     pages: [
@@ -66,6 +70,7 @@ export const GROUPS = [
     ],
   },
   {
+    key: 'browser',
     title: 'Browser surfaces',
     summary: 'Dialogs, frames, files, storage and the network.',
     pages: [
@@ -114,6 +119,7 @@ export const GROUPS = [
     ],
   },
   {
+    key: 'whole',
     title: 'Whole features',
     summary: 'Several controls working together, end to end.',
     pages: [
@@ -134,6 +140,7 @@ export const GROUPS = [
     ],
   },
   {
+    key: 'quality',
     title: 'Quality',
     summary: 'Accessibility, visual stability and things that go wrong.',
     pages: [

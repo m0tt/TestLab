@@ -7,8 +7,25 @@
 /* ---- Header ---- */
 
 .site-header {
-  border-bottom: 1px solid var(--rule);
-  background: var(--sheet);
+  /* The group band along the bottom edge: all five groups on pages outside a group, the
+     page's own colour inside one. */
+  --band: linear-gradient(
+    90deg,
+    var(--group-input) 0 20%,
+    var(--group-data) 20% 40%,
+    var(--group-browser) 40% 60%,
+    var(--group-whole) 60% 80%,
+    var(--group-quality) 80%
+  );
+
+  padding-bottom: 5px;
+  background:
+    var(--band) bottom / 100% 5px no-repeat,
+    var(--sheet);
+}
+
+:root[data-group] .site-header {
+  --band: linear-gradient(var(--accent), var(--accent));
 }
 
 .site-bar {
@@ -34,7 +51,7 @@
 .brand-mark {
   width: 1.4em;
   height: 1.4em;
-  color: var(--inspector);
+  color: var(--accent);
 }
 
 .site-nav ul {
@@ -171,6 +188,15 @@
   margin-top: var(--space-4);
 }
 
+/* The page title, struck through low with a marker in the page's group colour. */
+.page-intro h1 {
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 42%, transparent);
+  text-decoration-thickness: 0.24em;
+  text-decoration-skip-ink: none;
+  text-underline-offset: -0.08em;
+}
+
 .page-intro .lede {
   color: var(--graphite);
   font-size: var(--step-1);
@@ -240,7 +266,11 @@
   padding: var(--space-7) var(--space-6) var(--space-6);
   border: 1px solid var(--rule);
   border-radius: var(--radius-m);
-  background: var(--sheet);
+  /* Engineering-pad grid, as if the button were pinned to the inspector's canvas. */
+  background:
+    linear-gradient(var(--inspector-fill) 1px, transparent 1px) 0 0 / 100% 1.25rem,
+    linear-gradient(90deg, var(--inspector-fill) 1px, transparent 1px) 0 0 / 1.25rem 100%,
+    var(--sheet);
 }
 
 .specimen-stage {
@@ -336,11 +366,56 @@
   grid-template-columns: 14rem minmax(0, 1fr);
   gap: var(--space-5) var(--space-6);
   padding-top: var(--space-5);
-  border-top: 1.5px solid var(--ink);
+  border-top: 5px solid var(--accent);
 }
 
 .group-head h3 {
+  color: var(--accent);
   font-size: var(--step-2);
+}
+
+/* Jump links to the groups, one block of colour each. */
+.group-index {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: var(--space-2);
+  max-width: none;
+  margin-top: var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+
+.group-index li {
+  max-width: none;
+}
+
+.group-index a {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-4);
+  height: 100%;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-m);
+  background: var(--accent);
+  color: var(--accent-ink);
+  text-decoration: none;
+}
+
+.group-index a:hover {
+  background: color-mix(in srgb, var(--accent) 86%, var(--ink));
+}
+
+.group-index-name {
+  --casl: 1;
+  font-size: var(--step-1);
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.group-index-count {
+  font-size: var(--step--1);
+  font-weight: 500;
 }
 
 .group-head p {
@@ -362,9 +437,9 @@
   display: block;
   height: 100%;
   padding: var(--space-4);
-  border: 1px solid var(--rule);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--rule));
   border-radius: var(--radius-m);
-  background: var(--sheet);
+  background: color-mix(in srgb, var(--accent) 7%, var(--sheet));
   color: var(--ink);
   text-decoration: none;
 }
@@ -430,6 +505,7 @@ a.entry:not([data-testid])::before {
 .panel {
   padding: var(--space-6);
   border: 1px solid var(--rule);
+  border-top: 4px solid var(--accent);
   border-radius: var(--radius-m);
   background: var(--sheet);
 }
