@@ -1,0 +1,19 @@
+services:
+  testlab:
+    build: .
+    image: testlab:latest
+    container_name: testlab
+    ports:
+      - '${PORT:-3000}:3000'
+    environment:
+      # Change these for anything other than local practice (or put them in a .env file next to this one).
+      SESSION_SECRET: ${SESSION_SECRET:-change-me-session-secret}
+      JWT_SECRET: ${JWT_SECRET:-change-me-jwt-secret}
+      API_KEY: ${API_KEY:-testlab-api-key}
+    volumes:
+      - testlab-data:/app/data
+    init: true
+    restart: unless-stopped
+
+volumes:
+  testlab-data:

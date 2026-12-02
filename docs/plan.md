@@ -30,7 +30,7 @@ Choices made: **Node + Express + TypeScript** backend, **vanilla HTML/CSS/JS** f
 | M13 | Page: Mini shop (end-to-end flow) | [x] |
 | M14 | Pages: Storage & cookies, Network & realtime (+ WebSocket/SSE server) | [x] |
 | M15 | Pages: Accessibility & visual, Broken things | [x] |
-| M16 | Docker & README | [ ] |
+| M16 | Docker & README | [x] |
 
 ---
 
@@ -57,7 +57,8 @@ Choices made: **Node + Express + TypeScript** backend, **vanilla HTML/CSS/JS** f
 TestLab_AI_ver2/
 ├─ package.json            # scripts: dev, build, start, seed, lint, format, typecheck
 ├─ tsconfig.json, eslint.config.js, .prettierrc, .env.example
-├─ Dockerfile, docker-compose.yml          (M16)
+├─ Dockerfile, docker-compose.yml, .dockerignore   (M16)
+├─ start.sh, start.cmd     # one-step start for Unix and Windows (M16)
 ├─ CLAUDE.md, docs/plan.md
 ├─ server/
 │  ├─ index.ts             # bootstrap: open DB, seed if empty, listen, attach the /ws/chat WebSocket
@@ -297,9 +298,16 @@ TestLab_AI_ver2/
 - Broken things, on every load: two images fail with 404 and 500, a third is a stylesheet served with 200 that fails only as an image (`naturalWidth` 0), plus one `console.error`, one `console.warn` and one uncaught exception (thrown from a timer, so the page keeps working). Buttons add a logged error, a warning, an error with an object, a thrown error and an unhandled rejection. Links go to a working page, a missing page (404), `/api/status/500` and a missing anchor; "Check the links" sends a HEAD request per link. "What the page caught" records what the page itself saw (console calls still reach the console).
 - Slow page: `server/routes/pages.ts` (which now also holds the login guards) holds `/pages/slow.html` back for `?ms=` (default 3000, at most `MAX_DELAY_MS`; out of range is a 400) before the static file is sent, so the navigation itself is slow.
 
-## M16 — Docker & README  [ ]
-- [ ] `Dockerfile` (multi-stage, Node 24 slim) and `docker-compose.yml` (port 3000, a volume for the SQLite file)
-- [ ] `README.md`: how to run locally and in Docker, seed accounts, the page list, the endpoint list, a link to `/api-docs`
+## M16 — Docker & README  [x]
+- [x] `Dockerfile` (multi-stage, Node 24 slim) and `docker-compose.yml` (port 3000, a volume for the SQLite file)
+- [x] `README.md`: how to run locally and in Docker, seed accounts, the page list, the endpoint list, a link to `/api-docs`
+- [x] Start scripts: `start.sh` (Linux/macOS) and `start.cmd` (Windows)
+
+**Decisions made while building:**
+- The build stage runs `npm ci`, `tsc` and `npm prune --omit=dev`; the runtime stage copies `dist/`, the production `node_modules`, `public/` and `server/openapi.yaml`, and runs as the `node` user. The build stage has `python3 make g++` only in case no prebuilt `better-sqlite3` binary matches the platform.
+- `/app/data` holds the SQLite file and `uploads/`; Compose mounts the `testlab-data` named volume there. The secrets and `API_KEY` can be overridden from the shell or a `.env` file, and `PORT` changes only the host port. The image has a `HEALTHCHECK` on `/api/health`, and Compose sets `init: true`.
+- `NODE_ENV` is left unset: the app does not read it, and in production `express-session` logs a MemoryStore warning on every start.
+- The start scripts check for Node 24+ (`start.sh` loads nvm if `node` is not on the PATH), run `npm ci` when `node_modules` is missing (or, in `start.sh`, older than the lockfile), build and run `npm start`. `--dev` runs `npm run dev` instead, `--seed` reseeds first. `.gitattributes` keeps `start.cmd` in CRLF and `start.sh` in LF.
 
 **Done when:** `docker compose up` serves the full app on port 3000.
 
