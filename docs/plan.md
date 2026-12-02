@@ -28,7 +28,7 @@ Choices made: **Node + Express + TypeScript** backend, **vanilla HTML/CSS/JS** f
 | M11 | Pages: Alerts & dialogs, Frames & windows, Shadow DOM | [x] |
 | M12 | Pages: Upload & download, Widgets | [x] |
 | M13 | Page: Mini shop (end-to-end flow) | [x] |
-| M14 | Pages: Storage & cookies, Network & realtime (+ WebSocket/SSE server) | [ ] |
+| M14 | Pages: Storage & cookies, Network & realtime (+ WebSocket/SSE server) | [x] |
 | M15 | Pages: Accessibility & visual, Broken things | [ ] |
 | M16 | Docker & README | [ ] |
 
@@ -60,7 +60,7 @@ TestLab_AI_ver2/
 ├─ Dockerfile, docker-compose.yml          (M16)
 ├─ CLAUDE.md, docs/plan.md
 ├─ server/
-│  ├─ index.ts             # bootstrap: open DB, seed if empty, listen (WS/SSE in M14)
+│  ├─ index.ts             # bootstrap: open DB, seed if empty, listen, attach the /ws/chat WebSocket
 │  ├─ app.ts               # createApp(db): middleware, routers, static serving
 │  ├─ config.ts            # PORT, DB_FILE, secrets, API_KEY, token lifetimes from .env
 │  ├─ db.ts, seed.ts, seed-cli.ts
@@ -69,7 +69,8 @@ TestLab_AI_ver2/
 │  ├─ listing.ts           # pagination, sorting and search helpers for list endpoints
 │  ├─ middleware/          # auth, errors, requestId (delay, rateLimit in M5)
 │  ├─ uploads.ts           # on-disk storage for uploaded files
-│  ├─ routes/              # health, testing, auth, admin, users, products, orders, files, download
+│  ├─ realtime/chat.ts     # the /ws/chat WebSocket room (M14)
+│  ├─ routes/              # health, testing, auth, admin, users, products, orders, files, download, stream, docs
 │  └─ openapi.yaml         # OpenAPI spec served at /api-docs (M6)
 ├─ public/
 │  ├─ index.html           # home page and catalogue of all pages
@@ -271,10 +272,18 @@ TestLab_AI_ver2/
 
 **Done when:** an order placed in the UI shows up in `GET /api/orders`.
 
-## M14 — Pages: Storage & cookies, Network & realtime  [ ]
-- [ ] WebSocket server (`/ws/chat`) and SSE stream (`/api/stream/ticker`)
-- [ ] **14. Storage & cookies**: set and clear localStorage, sessionStorage, cookies and IndexedDB, with a live viewer
-- [ ] **15. Network & realtime**: buttons that call the slow, failing and flaky endpoints; live chat; live ticker; geolocation and clipboard permission prompts
+## M14 — Pages: Storage & cookies, Network & realtime  [x]
+- [x] WebSocket server (`/ws/chat`) and SSE stream (`/api/stream/ticker`)
+- [x] **14. Storage & cookies**: set and clear localStorage, sessionStorage, cookies and IndexedDB, with a live viewer
+- [x] **15. Network & realtime**: buttons that call the slow, failing and flaky endpoints; live chat; live ticker; a geolocation permission prompt
+
+**Decisions made while building:**
+- Chat (`server/realtime/chat.ts`, the `ws` package): one shared room at `ws://<host>/ws/chat?name=<nickname>` (no name gives "Guest N"), so two tabs or browser contexts can talk. JSON frames: send `{ type: "message", text }` (1–500 characters); receive `welcome` (you, users, last 50 messages), `message`, `join`, `leave`, `bot`, `system` and `error` (`INVALID_JSON`, `INVALID_MESSAGE`; the socket stays open). Text starting with `/` goes to a bot that answers only the sender and isn't stored: `/help`, `/users`, `/echo`, `/slow` (2 s), `/time`. History is in memory; `POST /api/reset` clears it and tells connected clients (message IDs keep counting, so a connected page never gets two messages with the same ID). Other `/ws` paths answer 404. `index.ts` creates the room, passes it to `createApp(db, chat)` and wires `upgrade`; shutdown closes sockets and open streams so the process exits at once.
+- Ticker (`GET /api/stream/ticker`, `server/routes/stream.ts`): server-sent events for four made-up symbols from a seeded sequence, so tick N is identical on every run. `?interval=` (100–10 000 ms, default 1000), `?limit=` (then an `end` event and the stream closes; otherwise endless), resume with `Last-Event-ID` or `?lastEventId=` (at most 1 000 000: the sequence is replayed to get there, so a larger query value is a 400 and a larger header is ignored). Documented in the spec under a new Realtime tag, which also describes the chat protocol (OpenAPI 3.0 can't model a WebSocket).
+- Pages: `/pages/storage.html` and `/pages/network.html`, in the exercise-grid layout.
+- Storage: local and session storage (save, remove a key, clear all; clearing local storage also forgets the site's own settings and the cart, as the page says), browser cookies via `document.cookie` (URL-encoded values, optional lifetime), server cookies via `POST/GET/DELETE /api/cookies` (HttpOnly ones only show in the server's list), and IndexedDB notes (`testlab-practice` database, `notes` store; add, delete one, clear, delete the database). The storage and browser cookie tables poll every second and re-render only when something changed, so values set by test code appear without a reload.
+- Network: a slow request (1/3/5 s, Cancel aborts it), a failing request for a chosen status, the flaky endpoint with optional three retries listing every attempt, geolocation (grant and fake it in the test; denied, unavailable and timeout are reported), the chat (connect with a nickname, prefilled from the account; a lost connection is not reopened by itself) and the ticker (30 events; Stop then Start resumes from the last ID). Clipboard permissions were left out here because the Mouse and keyboard page already covers them.
+- Found while testing: in a `.stage` turned into a column, `flex-wrap: wrap` makes each line as wide as its content, so the chat spilled out of its box at 390px; these stages use `nowrap`.
 
 ## M15 — Pages: Accessibility & visual, Broken things  [ ]
 - [ ] **16. Accessibility & visual**: correct ARIA and live regions, a section with deliberate a11y bugs, a mobile menu below 768px, dark-mode toggle, a stable page for screenshot comparison

@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/fonts/recursive-latin-full.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/exercises.css" />
+    <script src="/js/theme-init.js"></script>
+    <title>Storage and cookies · TestLab</title>
+    <script type="module" src="/js/pages/storage.js"></script>
+  </head>
+  <body>
+    <div data-slot="header"></div>
+    <main class="wrap">
+      <div class="page-intro">
+        <h1 data-testid="page-title">Storage and cookies</h1>
+        <p class="lede">
+          Write to every place a site can keep data in the browser, and watch it change. Use it to
+          practise setting up state before a test, reading it back, and starting from a clean slate.
+        </p>
+        <div class="tricks" data-testid="page-tricks">
+          <p><strong>Tricks on this page:</strong></p>
+          <ul>
+            <li>
+              The local storage, session storage and browser cookie tables are live: they check for
+              changes every second, so a value set from your test code (or another tab) shows up
+              without a reload. The server table changes only when you ask the server, and the
+              IndexedDB table after each action (and when the window gets focus).
+            </li>
+            <li>
+              Clearing local storage really clears it, so it also forgets the site’s own settings
+              (theme, Hard mode, Show test IDs) and the shop cart.
+            </li>
+            <li>
+              Session storage belongs to this tab: it survives a reload but a new tab starts empty.
+            </li>
+            <li>
+              Browser cookie values are stored URL-encoded. A cookie without a lifetime ends with
+              the browser session. The login cookie <code>testlab.sid</code> is HttpOnly, so it
+              never shows in the browser table.
+            </li>
+            <li>
+              Server cookies are set by the response to <code>POST /api/cookies</code>. HttpOnly
+              ones are invisible to the page; only the server’s list (<code>GET /api/cookies</code>)
+              shows them.
+            </li>
+            <li>
+              IndexedDB is asynchronous: wait for the table or the result line, not the click.
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercises">
+        <section class="exercise" aria-labelledby="ex-local">
+          <h2 id="ex-local">Local storage</h2>
+          <p>Save a key and value. They stay until removed, across tabs and restarts.</p>
+          <form class="stage kv-form" novalidate data-hook="local-form">
+            <div class="field">
+              <label for="local-key">Key</label>
+              <input
+                id="local-key"
+                class="input"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                data-testid="local-key"
+                data-hook="local-key"
+              />
+            </div>
+            <div class="field">
+              <label for="local-value">Value</label>
+              <input
+                id="local-value"
+                class="input"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                data-testid="local-value"
+                data-hook="local-value"
+              />
+            </div>
+            <div class="form-actions">
+              <button
+                type="submit"
+                class="btn btn-small"
+                data-testid="local-set"
+                data-hook="local-set"
+              >
+                Save
+              </button>
+              <button
+                type="button"
+                class="btn btn-quiet btn-small"
+                data-testid="local-remove"
+                data-hook="local-remove"
+              >
+                Remove key
+              </button>
+              <button
+                type="button"
+                class="btn btn-quiet btn-small"
+                data-testid="local-clear"
+                data-hook="local-clear"
+              >
+                Clear local storage
+              </button>
+            </div>
+          </form>
+          <div class="table-wrap viewer">
+            <table class="table" data-testid="local-viewer">
+              <caption class="visually-hidden">
+                Everything in local storage
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Key</th>
+                  <th scope="col">Value</th>
+                </tr>
+              </thead>
+              <tbody data-hook="local-rows"></tbody>
+            </table>
+          </div>
+          <p class="outcome" role="status" data-testid="local-result" data-hook="local-result">
+            Nothing changed yet.
+          </p>
+        </section>
+        <section class="exercise" aria-labelledby="ex-session">
+          <h2 id="ex-session">Session storage</h2>
+          <p>The same, for this tab only.</p>
+          <form class="stage kv-form" novalidate data-hook="session-form">
+            <div class="field">
+              <label for="session-key">Key</label>
+              <input
+                id="session-key"
+                class="input"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                data-testid="session-key"
+                data-hook="session-key"
+              />
+            </div>
+            <div class="field">
+              <label for="session-value">Value</label>
+              <input
+                id="session-value"
+                class="input"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                data-testid="session-value"
+                data-hook="session-value"
+              />
+            </div>
+            <div class="form-actions">
+              <button
+                type="submit"
+                class="btn btn-small"
+                data-testid="session-set"
+                data-hook="session-set"
+              >
+                Save
+              </button>
+              <button
+                type="button"
+                class="btn btn-quiet btn-small"
+                data-testid="session-remove"
+                data-hook="session-remove"
+              >
+                Remove key
+              </button>
+              <button
+                type="button"
+                class="btn btn-quiet btn-small"
+                data-testid="session-clear"
+                data-hook="session-clear"
+              >
+                Clear session storage
+              </button>
+            </div>
+          </form>
+          <div class="table-wrap viewer">
+            <table class="table" data-testid="session-viewer">
+              <caption class="visually-hidden">
+                Everything in session storage
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Key</th>
+                  <th scope="col">Value</th>
+                </tr>
+              </thead>
+              <tbody data-hook="session-rows"></tbody>
+            </table>
+          </div>
+          <p class="outcome" role="status" data-testid="session-result" data-hook="session-result">
+            Nothing changed yet.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-cookie">
+          <h2 id="ex-cookie">Browser cookies</h2>
+          <p>Set a cookie from the page with <code>document.cookie</code>.</p>
+          <form class="stage kv-form" novalidate data-hook="cookie-form">
+            <div class="field">
+              <label for="cookie-name">Name</label>
+              <input
+                id="cookie-name"
+                class="input"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                data-testid="cookie-name"
+                data-hook="cookie-name"
+              />
+            </div>
+            <div class="field">
+              <label for="cookie-value">Value</label>
+              <input
+                id="cookie-value"
+                class="input"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                data-testid="cookie-value"
+                data-hook="cookie-value"
+              />
+            </div>
+            <div class="field">
+              <label for="cookie-max-age">Lifetime in seconds</label>
+              <input
+                id="cookie-max-age"
+                class="input"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                aria-describedby="cookie-max-age-hint"
+                inputmode="numeric"
+                data-testid="cookie-max-age"
+                data-hook="cookie-max-age"
+              />
+              <p class="field-hint" id="cookie-max-age-hint">Leave empty for a session cookie.</p>
+            </div>
+            <div class="form-actions">
+              <button
+                type="submit"
+                class="btn btn-small"
+                data-testid="cookie-set"
+                data-hook="cookie-set"
+              >
+                Set cookie
+              </button>
+              <button
+                type="button"
+                class="btn btn-quiet btn-small"
+                data-testid="cookie-delete"
+                data-hook="cookie-delete"
+              >
+                Delete cookie
+              </button>
+            </div>
+          </form>
+          <div class="table-wrap viewer">
+            <table class="table" data-testid="cookie-viewer">
+              <caption class="visually-hidden">
+                Cookies the page can read
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Value</th>
+                </tr>
+              </thead>
+              <tbody data-hook="cookie-rows"></tbody>
+            </table>
+          </div>
+          <p class="outcome" role="status" data-testid="cookie-result" data-hook="cookie-result">
+            No cookie set yet.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-server-cookie">
+          <h2 id="ex-server-cookie">Server cookies</h2>
+          <p>Ask the server to set a cookie, then ask it which cookies the browser sends.</p>
+          <form class="stage kv-form" novalidate data-hook="server-cookie-form">
+            <div class="field">
+              <label for="server-cookie-name">Name</label>
+              <input
+                id="server-cookie-name"
+                class="input"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                data-testid="server-cookie-name"
+                data-hook="server-cookie-name"
+              />
+            </div>
+            <div class="field">
+              <label for="server-cookie-value">Value</label>
+              <input
+                id="server-cookie-value"
+                class="input"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                data-testid="server-cookie-value"
+                data-hook="server-cookie-value"
+              />
+            </div>
+            <div class="field">
+              <label for="server-cookie-max-age">Lifetime in seconds</label>
+              <input
+                id="server-cookie-max-age"
+                class="input"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                aria-describedby="server-cookie-max-age-hint"
+                inputmode="numeric"
+                data-testid="server-cookie-max-age"
+                data-hook="server-cookie-max-age"
+              />
+              <p class="field-hint" id="server-cookie-max-age-hint">
+                Leave empty for a session cookie.
+              </p>
+            </div>
+            <label class="check">
+              <input
+                type="checkbox"
+                data-testid="server-cookie-http-only"
+                data-hook="server-cookie-http-only"
+              />
+              HttpOnly (hidden from the page)
+            </label>
+            <div class="form-actions">
+              <button
+                type="submit"
+                class="btn btn-small"
+                data-testid="server-cookie-set"
+                data-hook="server-cookie-set"
+              >
+                Set on the server
+              </button>
+              <button
+                type="button"
+                class="btn btn-quiet btn-small"
+                data-testid="server-cookie-delete"
+                data-hook="server-cookie-delete"
+              >
+                Delete on the server
+              </button>
+              <button
+                type="button"
+                class="btn btn-quiet btn-small"
+                data-testid="server-cookie-list"
+                data-hook="server-cookie-list"
+              >
+                Ask the server
+              </button>
+            </div>
+          </form>
+          <div class="table-wrap viewer">
+            <table class="table" data-testid="server-cookie-viewer">
+              <caption class="visually-hidden">
+                Cookies the server received
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Value</th>
+                </tr>
+              </thead>
+              <tbody data-hook="server-cookie-rows"></tbody>
+            </table>
+          </div>
+          <p
+            class="outcome"
+            role="status"
+            data-testid="server-cookie-result"
+            data-hook="server-cookie-result"
+          >
+            The server has not been asked yet.
+          </p>
+        </section>
+
+        <section class="exercise exercise-wide" aria-labelledby="ex-idb">
+          <h2 id="ex-idb">IndexedDB</h2>
+          <p>
+            Add notes to the <code>notes</code> store of the <code>testlab-practice</code> database.
+          </p>
+          <form class="stage kv-form" novalidate data-hook="idb-form">
+            <div class="field">
+              <label for="idb-text">Note</label>
+              <input
+                id="idb-text"
+                class="input"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                data-testid="idb-text"
+                data-hook="idb-text"
+              />
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-small" data-testid="idb-add" data-hook="idb-add">
+                Add note
+              </button>
+              <button
+                type="button"
+                class="btn btn-quiet btn-small"
+                data-testid="idb-clear"
+                data-hook="idb-clear"
+              >
+                Clear the store
+              </button>
+              <button
+                type="button"
+                class="btn btn-quiet btn-small"
+                data-testid="idb-delete-db"
+                data-hook="idb-delete-db"
+              >
+                Delete the database
+              </button>
+            </div>
+          </form>
+          <div class="table-wrap viewer">
+            <table class="table" data-testid="idb-viewer">
+              <caption class="visually-hidden">
+                Notes in IndexedDB
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">ID</th>
+                  <th scope="col">Note</th>
+                  <th scope="col">Added (UTC)</th>
+                  <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody data-hook="idb-rows"></tbody>
+            </table>
+          </div>
+          <p class="outcome" role="status" data-testid="idb-result" data-hook="idb-result">
+            Opening the database…
+          </p>
+        </section>
+      </div>
+    </main>
+    <div data-slot="footer"></div>
+  </body>
+</html>

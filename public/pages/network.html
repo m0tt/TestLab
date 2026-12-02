@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/fonts/recursive-latin-full.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/exercises.css" />
+    <script src="/js/theme-init.js"></script>
+    <title>Network and realtime · TestLab</title>
+    <script type="module" src="/js/pages/network.js"></script>
+  </head>
+  <body>
+    <div data-slot="header"></div>
+    <main class="wrap">
+      <div class="page-intro">
+        <h1 data-testid="page-title">Network and realtime</h1>
+        <p class="lede">
+          Requests that are slow, fail or fail only sometimes, a chat over a WebSocket, a price
+          ticker over server-sent events, and a location prompt. Use it to practise waiting for
+          responses, mocking them, and testing connections that stay open.
+        </p>
+        <div class="tricks" data-testid="page-tricks">
+          <p><strong>Tricks on this page:</strong></p>
+          <ul>
+            <li>
+              The failing and flaky requests really fail, so the browser logs each 4xx or 5xx answer
+              in the console. Nothing fails while the page loads.
+            </li>
+            <li>
+              The flaky endpoint fails about half the time. Mock it, or tick “Retry”, to get a
+              stable result.
+            </li>
+            <li>
+              The chat is one room for everyone connected: open a second tab or browser context to
+              talk to yourself. Commands starting with <code>/</code> go to the bot, which answers
+              only you; <code>/slow</code> answers after 2 seconds. A lost connection is not
+              reopened by itself.
+            </li>
+            <li>
+              The ticker sends one event a second, 30 in all, and its prices are the same on every
+              run. Stop then Start carries on from the last event; after the end, Start begins again
+              at 1.
+            </li>
+            <li>
+              The location needs the <code>geolocation</code> permission; grant it and set fake
+              coordinates in your test. Blocked, it says so.
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercises">
+        <section class="exercise" aria-labelledby="ex-slow">
+          <h2 id="ex-slow">Slow request</h2>
+          <p>Send a request that takes a while to answer, or cancel it on the way.</p>
+          <div class="stage">
+            <label class="field-label" for="slow-delay">Answer after</label>
+            <select id="slow-delay" class="input" data-testid="slow-delay" data-hook="slow-delay">
+              <option value="1000">1 second</option>
+              <option value="3000" selected>3 seconds</option>
+              <option value="5000">5 seconds</option>
+            </select>
+            <button type="button" class="btn" data-testid="slow-send" data-hook="slow-send">
+              Send request
+            </button>
+            <button
+              type="button"
+              class="btn btn-quiet"
+              disabled
+              data-testid="slow-cancel"
+              data-hook="slow-cancel"
+            >
+              Cancel
+            </button>
+            <span
+              class="spinner"
+              role="img"
+              aria-label="Waiting"
+              data-hook="slow-spinner"
+              hidden
+            ></span>
+          </div>
+          <p class="outcome" role="status" data-testid="slow-result" data-hook="slow-result">
+            No request sent yet.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-fail">
+          <h2 id="ex-fail">Failing request</h2>
+          <p>Ask for an error status and read what came back.</p>
+          <div class="stage">
+            <label class="field-label" for="fail-status">Status</label>
+            <select
+              id="fail-status"
+              class="input"
+              data-testid="fail-status"
+              data-hook="fail-status"
+            >
+              <option value="400">400 Bad Request</option>
+              <option value="401">401 Unauthorized</option>
+              <option value="404">404 Not Found</option>
+              <option value="418">418 I’m a teapot</option>
+              <option value="500" selected>500 Internal Server Error</option>
+              <option value="503">503 Service Unavailable</option>
+            </select>
+            <button type="button" class="btn" data-testid="fail-send" data-hook="fail-send">
+              Send request
+            </button>
+          </div>
+          <p class="outcome" role="status" data-testid="fail-result" data-hook="fail-result">
+            No request sent yet.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-flaky">
+          <h2 id="ex-flaky">Flaky request</h2>
+          <p>This endpoint fails about half the time. Try it, with or without retries.</p>
+          <div class="stage">
+            <label class="check">
+              <input type="checkbox" data-testid="flaky-retry" data-hook="flaky-retry" />
+              Retry up to 3 times
+            </label>
+            <button type="button" class="btn" data-testid="flaky-send" data-hook="flaky-send">
+              Send request
+            </button>
+            <ol class="attempts" data-testid="flaky-attempts" data-hook="flaky-attempts"></ol>
+          </div>
+          <p class="outcome" role="status" data-testid="flaky-result" data-hook="flaky-result">
+            No request sent yet.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-geo">
+          <h2 id="ex-geo">Location</h2>
+          <p>Ask the browser where you are. It asks you first.</p>
+          <div class="stage">
+            <button type="button" class="btn" data-testid="geo-locate" data-hook="geo-locate">
+              Show my location
+            </button>
+          </div>
+          <p class="outcome" role="status" data-testid="geo-result" data-hook="geo-result">
+            Location not asked for yet.
+          </p>
+        </section>
+
+        <section class="exercise exercise-wide" aria-labelledby="ex-chat">
+          <h2 id="ex-chat">Live chat</h2>
+          <p>
+            Connect with a nickname and chat with everyone else connected. Type
+            <code>/help</code> for the bot’s commands.
+          </p>
+          <div class="stage chat">
+            <form class="chat-connect" novalidate data-hook="chat-connect-form">
+              <label class="field-label" for="chat-name">Nickname</label>
+              <input
+                id="chat-name"
+                class="input"
+                maxlength="30"
+                autocomplete="nickname"
+                data-testid="chat-name"
+                data-hook="chat-name"
+              />
+              <button type="submit" class="btn" data-testid="chat-connect" data-hook="chat-connect">
+                Connect
+              </button>
+              <button
+                type="button"
+                class="btn btn-quiet"
+                disabled
+                data-testid="chat-disconnect"
+                data-hook="chat-disconnect"
+              >
+                Disconnect
+              </button>
+              <span
+                class="conn"
+                data-state="closed"
+                data-testid="chat-status"
+                data-hook="chat-status"
+                >Not connected</span
+              >
+            </form>
+            <div class="chat-body">
+              <ol
+                class="chat-log"
+                role="log"
+                aria-label="Chat messages"
+                data-testid="chat-log"
+                data-hook="chat-log"
+              ></ol>
+              <div class="chat-side">
+                <h3 class="chat-side-title" id="chat-users-title">In the room</h3>
+                <ul
+                  class="chat-users"
+                  aria-labelledby="chat-users-title"
+                  data-testid="chat-users"
+                  data-hook="chat-users"
+                ></ul>
+              </div>
+            </div>
+            <form class="chat-send" novalidate data-hook="chat-send-form">
+              <label class="visually-hidden" for="chat-message">Message</label>
+              <input
+                id="chat-message"
+                class="input"
+                maxlength="500"
+                placeholder="Write a message or /help"
+                autocomplete="off"
+                disabled
+                data-testid="chat-message"
+                data-hook="chat-message"
+              />
+              <button
+                type="submit"
+                class="btn"
+                disabled
+                data-testid="chat-send"
+                data-hook="chat-send"
+              >
+                Send
+              </button>
+            </form>
+          </div>
+          <p class="outcome" role="status" data-testid="chat-result" data-hook="chat-result">
+            Not connected yet.
+          </p>
+        </section>
+
+        <section class="exercise exercise-wide" aria-labelledby="ex-ticker">
+          <h2 id="ex-ticker">Live ticker</h2>
+          <p>Start a stream of 30 price updates, one a second, and stop it whenever you like.</p>
+          <div class="stage ticker">
+            <div class="ticker-controls">
+              <button type="button" class="btn" data-testid="ticker-start" data-hook="ticker-start">
+                Start
+              </button>
+              <button
+                type="button"
+                class="btn btn-quiet"
+                disabled
+                data-testid="ticker-stop"
+                data-hook="ticker-stop"
+              >
+                Stop
+              </button>
+              <span
+                class="conn"
+                data-state="closed"
+                data-testid="ticker-status"
+                data-hook="ticker-status"
+                >Stopped</span
+              >
+            </div>
+            <div class="table-wrap">
+              <table class="table ticker-table" data-testid="ticker-table">
+                <caption class="visually-hidden">
+                  Latest prices
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Symbol</th>
+                    <th scope="col" class="num">Price</th>
+                    <th scope="col" class="num">Change</th>
+                  </tr>
+                </thead>
+                <tbody data-hook="ticker-rows"></tbody>
+              </table>
+            </div>
+          </div>
+          <p class="outcome" role="status" data-testid="ticker-result" data-hook="ticker-result">
+            No events yet.
+          </p>
+        </section>
+      </div>
+    </main>
+    <div data-slot="footer"></div>
+  </body>
+</html>

@@ -9,6 +9,7 @@ import { ApiError } from '../middleware/errors.js';
 import { createRateLimiter } from '../middleware/rateLimit.js';
 import { resetDatabase } from '../seed.js';
 import { parse } from '../validation.js';
+import type { ChatRoom } from '../realtime/chat.js';
 import { usersSchema } from '../jsonSchemas.js';
 
 /**
@@ -118,13 +119,14 @@ const cookieParams = z.object({
   name: z.string().regex(COOKIE_NAME, 'Must be a valid cookie name'),
 });
 
-export function createTestingRouter(db: Database) {
+export function createTestingRouter(db: Database, chat: Pick<ChatRoom, 'reset'>) {
   const router = Router();
   const rateLimiter = createRateLimiter();
 
   router.post('/reset', async (_req, res) => {
     const counts = resetDatabase(db);
     await rateLimiter.reset();
+    chat.reset();
     res.json({ message: 'Database reset to seed data', counts });
   });
 

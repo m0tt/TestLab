@@ -63,6 +63,19 @@ tags:
     description: |
       Endpoints for practising HTTP itself: status codes, delays, flaky responses, echoes,
       headers, cookies, redirects, rate limiting, XML and JSON Schema.
+  - name: Realtime
+    description: |
+      Connections that stay open. `GET /stream/ticker` is a server-sent events stream.
+
+      The chat is a WebSocket at `ws://localhost:3000/ws/chat?name=<nickname>` (outside `/api`,
+      and not something OpenAPI can describe). Every frame is JSON. Send
+      `{ "type": "message", "text": "hi" }`; text starting with `/` is a command for the bot
+      (`/help`, `/users`, `/echo <text>`, `/slow`, `/time`), which answers only you. You receive
+      `welcome` `{ you, users, history }` on connecting, `message` `{ id, from, text, sentAt }`
+      for everyone's messages (yours included), `join` and `leave` `{ user, users }`, `bot`
+      `{ from, command, text }`, `system` `{ text }` (e.g. after a reset) and `error`
+      `{ code, message }` (`INVALID_JSON`, `INVALID_MESSAGE`) for a frame the server can't use.
+      Any other path under `/ws` answers 404.
 
 paths:
   # ---------------------------------------------------------------- Testing
@@ -90,7 +103,8 @@ paths:
       summary: Reset the database to the seed data
       description: |
         Deletes everything (including uploaded files) and reseeds. Afterwards IDs and values
-        are exactly the same every time. Also clears the `/api/rate-limited` counters.
+        are exactly the same every time. Also clears the `/api/rate-limited` counters and the
+        chat history (connected chat clients get a `system` message).
       operationId: resetDatabase
       responses:
         '200':
@@ -1569,6 +1583,60 @@ paths:
                 properties:
                   $schema: { type: string, example: 'http://json-schema.org/draft-07/schema#' }
                   definitions: { type: object }
+
+  # ---------------------------------------------------------------- Realtime
+  /stream/ticker:
+    get:
+      tags: [Realtime]
+      summary: Stream made-up prices (server-sent events)
+      description: |
+        A `text/event-stream` of price ticks for four made-up symbols (TLAB, BUGS, FLKY, WAIT).
+        The prices come from a fixed sequence, so tick N is the same on every run.
+
+        Each tick is sent as `id: N`, `event: tick` and `data:` a JSON object
+        `{ seq, prices: [{ symbol, price, change }] }`. The first thing sent is `retry: 2000`.
+        With `limit`, an `end` event (`data: { "seq": <limit> }`) follows the last tick and the
+        server closes the stream; without it the stream runs until you disconnect.
+
+        To resume, send the last ID you saw: a reconnecting `EventSource` sends the
+        `Last-Event-ID` header by itself, or use `?lastEventId=` on a new connection. The stream
+        carries on from the next tick. Swagger UI and Postman wait for the response to end, so
+        use a small `limit` there.
+      operationId: streamTicker
+      parameters:
+        - name: interval
+          in: query
+          description: Milliseconds between ticks.
+          schema: { type: integer, minimum: 100, maximum: 10000, default: 1000 }
+        - name: limit
+          in: query
+          description: Ticks to send before the `end` event. Omit for an endless stream.
+          schema: { type: integer, minimum: 1, maximum: 1000 }
+          example: 3
+        - name: lastEventId
+          in: query
+          description: Resume after this tick. The `Last-Event-ID` header wins when both are sent.
+          schema: { type: integer, minimum: 0, maximum: 1000000 }
+        - name: Last-Event-ID
+          in: header
+          description: Sent by a reconnecting EventSource; resume after this tick. A value that isn't a whole number from 0 to 1000000 is ignored.
+          schema: { type: integer, minimum: 0, maximum: 1000000 }
+      responses:
+        '200':
+          description: The event stream.
+          content:
+            text/event-stream:
+              schema: { type: string }
+              example: |
+                retry: 2000
+
+                id: 1
+                event: tick
+                data: {"seq":1,"prices":[{"symbol":"TLAB","price":98.53,"change":-1.47},{"symbol":"BUGS","price":41.79,"change":-0.71},{"symbol":"FLKY","price":17.19,"change":3.82},{"symbol":"WAIT","price":250.24,"change":0.24}]}
+
+                event: end
+                data: {"seq":1}
+        '400': { $ref: '#/components/responses/ValidationError' }
 
 components:
   securitySchemes:

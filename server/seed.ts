@@ -27,7 +27,7 @@ function at(hoursAfterBase: number): string {
 }
 
 /** Small seeded PRNG (mulberry32) so the "random" seed data never changes. */
-function createRandom(seed: number) {
+export function createRandom(seed: number) {
   let state = seed;
   const next = () => {
     state = (state + 0x6d2b79f5) | 0;
