@@ -93,4 +93,11 @@ export function safeNext(fallback = '/pages/dashboard.html') {
   return next;
 }
 
+/** The session has gone (logged out elsewhere, data reset): log in again and come back here. */
+export function backToLogin() {
+  location.assign(
+    `/pages/login.html?next=${encodeURIComponent(location.pathname + location.search)}`,
+  );
+}
+
 export const isEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);

@@ -54,7 +54,10 @@ export function createApp(db: Database) {
   app.use('/api-docs', createDocsRouter());
 
   // Pages that need a logged-in session; checked before static files are served.
-  app.get('/pages/dashboard.html', requirePageSession(db));
+  app.get(
+    ['/pages/dashboard.html', '/pages/checkout.html', '/pages/order.html', '/pages/orders.html'],
+    requirePageSession(db),
+  );
   app.use(express.static(config.publicDir));
 
   app.use(errorHandler);

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/fonts/recursive-latin-full.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/shop.css" />
+    <script src="/js/theme-init.js"></script>
+    <title>Order · Mini shop · TestLab</title>
+    <script type="module" src="/js/pages/order.js"></script>
+  </head>
+  <body>
+    <div data-slot="header"></div>
+    <main class="wrap">
+      <nav class="trail" data-hook="trail"></nav>
+
+      <div class="order-layout">
+        <div class="page-intro">
+          <h1 data-testid="page-title" data-hook="title">Loading order…</h1>
+          <p class="lede" data-testid="order-lede" data-hook="lede">
+            The order you placed, as the server stored it.
+          </p>
+          <div class="notice" role="alert" data-testid="order-error" data-hook="error" hidden></div>
+          <div class="form-actions" data-hook="actions" hidden>
+            <button type="button" class="btn" data-testid="order-pay" data-hook="pay" hidden>
+              Pay now
+            </button>
+            <button
+              type="button"
+              class="btn btn-quiet"
+              data-testid="order-cancel"
+              data-hook="cancel"
+              hidden
+            >
+              Cancel order
+            </button>
+          </div>
+          <p class="outcome-line" role="status" data-testid="order-result" data-hook="result"></p>
+          <ul class="links">
+            <li>
+              <a href="/pages/orders.html" data-testid="order-history-link">All your orders</a>
+            </li>
+            <li><a href="/pages/shop.html" data-testid="order-shop-link">Keep shopping</a></li>
+          </ul>
+          <div class="tricks" data-testid="page-tricks">
+            <p>
+              <strong>Tricks on this page:</strong> the order comes from <code>?id=</code> and needs
+              a login. Someone else’s order gives the API’s 403 and an unknown one its 404; the page
+              explains both, and the browser logs the failed request. New orders start as
+              <em>pending</em>. Pay now changes the status to <em>paid</em> with
+              <code>PATCH /api/orders/:id/status</code>; Cancel order puts the items back in stock.
+              Times are in UTC.
+            </p>
+          </div>
+        </div>
+
+        <article
+          class="receipt"
+          aria-labelledby="receipt-heading"
+          aria-busy="true"
+          data-testid="order-receipt"
+          data-hook="receipt"
+        >
+          <h2 id="receipt-heading" class="receipt-head" data-hook="receipt-heading">
+            TestLab mini shop
+          </h2>
+          <div data-hook="receipt-body"><p>Loading…</p></div>
+        </article>
+      </div>
+    </main>
+    <div data-slot="footer"></div>
+  </body>
+</html>

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/fonts/recursive-latin-full.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/shop.css" />
+    <script src="/js/theme-init.js"></script>
+    <title>Cart · Mini shop · TestLab</title>
+    <script type="module" src="/js/pages/cart.js"></script>
+  </head>
+  <body>
+    <div data-slot="header"></div>
+    <main class="wrap">
+      <div class="page-intro">
+        <h1 data-testid="page-title">Your cart</h1>
+        <p class="lede">
+          Change quantities, remove products and see the total before checking out. The cart lives
+          in this browser only, so it is there without logging in.
+        </p>
+        <div class="tricks" data-testid="page-tricks">
+          <p>
+            <strong>Tricks on this page:</strong> the cart in <code>localStorage</code> holds only
+            product IDs and quantities; names, prices and stock are loaded fresh, so the lines
+            appear after the page. A quantity changes when the field loses focus or you press Enter,
+            and 0 removes the line. If there is now less in stock than you want, the line says so,
+            but checkout still lets you try: the server then refuses the order with a 422.
+          </p>
+        </div>
+      </div>
+
+      <nav class="trail" data-hook="trail"></nav>
+
+      <div class="cart" aria-busy="true" data-testid="cart" data-hook="cart">
+        <p>Loading your cart…</p>
+      </div>
+    </main>
+    <div data-slot="footer"></div>
+  </body>
+</html>

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/fonts/recursive-latin-full.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/shop.css" />
+    <script src="/js/theme-init.js"></script>
+    <title>Checkout · Mini shop · TestLab</title>
+    <script type="module" src="/js/pages/checkout.js"></script>
+  </head>
+  <body>
+    <div data-slot="header"></div>
+    <main class="wrap">
+      <div class="page-intro">
+        <h1 data-testid="page-title">Checkout</h1>
+        <p class="lede">
+          Say where the order should go and place it. The order is created with
+          <code>POST /api/orders</code>, so you can check it through the API afterwards.
+        </p>
+        <div class="tricks" data-testid="page-tricks">
+          <p>
+            <strong>Tricks on this page:</strong> it needs a login; without one the server sends you
+            to log in and back here, and the cart waits in <code>localStorage</code>. Your name is
+            filled in from your account. Messages appear only after you press Place order. The
+            postcode format depends on the country, and changing the country checks it again. If
+            stock ran out since you filled the cart, the server answers 422 and the summary marks
+            the lines it refused; the browser logs that failed request in the console.
+          </p>
+        </div>
+      </div>
+
+      <nav class="trail" data-hook="trail"></nav>
+
+      <div class="checkout" data-hook="checkout">
+        <section class="panel" aria-labelledby="shipping-heading" data-hook="shipping-panel">
+          <h2 id="shipping-heading">Shipping address</h2>
+          <div
+            class="notice"
+            role="alert"
+            data-testid="checkout-error"
+            data-hook="error"
+            hidden
+          ></div>
+
+          <form class="form" novalidate data-testid="checkout-form" data-hook="form">
+            <div class="field">
+              <label for="checkout-name">Full name</label>
+              <input
+                id="checkout-name"
+                name="name"
+                autocomplete="name"
+                maxlength="200"
+                aria-describedby="checkout-name-error"
+                data-testid="checkout-name"
+                data-hook="name"
+              />
+              <p
+                class="field-error"
+                id="checkout-name-error"
+                data-testid="checkout-name-error"
+                data-hook="name-error"
+                hidden
+              ></p>
+            </div>
+
+            <div class="field">
+              <label for="checkout-address">Street and number</label>
+              <input
+                id="checkout-address"
+                name="address"
+                autocomplete="street-address"
+                maxlength="200"
+                aria-describedby="checkout-address-error"
+                data-testid="checkout-address"
+                data-hook="address"
+              />
+              <p
+                class="field-error"
+                id="checkout-address-error"
+                data-testid="checkout-address-error"
+                data-hook="address-error"
+                hidden
+              ></p>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="checkout-city">City</label>
+                <input
+                  id="checkout-city"
+                  name="city"
+                  autocomplete="address-level2"
+                  maxlength="200"
+                  aria-describedby="checkout-city-error"
+                  data-testid="checkout-city"
+                  data-hook="city"
+                />
+                <p
+                  class="field-error"
+                  id="checkout-city-error"
+                  data-testid="checkout-city-error"
+                  data-hook="city-error"
+                  hidden
+                ></p>
+              </div>
+              <div class="field">
+                <label for="checkout-zip">Postcode</label>
+                <input
+                  id="checkout-zip"
+                  name="zip"
+                  autocomplete="postal-code"
+                  maxlength="20"
+                  aria-describedby="checkout-zip-hint checkout-zip-error"
+                  data-testid="checkout-zip"
+                  data-hook="zip"
+                />
+                <p
+                  class="field-hint"
+                  id="checkout-zip-hint"
+                  data-testid="checkout-zip-hint"
+                  data-hook="zip-hint"
+                ></p>
+                <p
+                  class="field-error"
+                  id="checkout-zip-error"
+                  data-testid="checkout-zip-error"
+                  data-hook="zip-error"
+                  hidden
+                ></p>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="checkout-country">Country</label>
+              <select
+                id="checkout-country"
+                name="country"
+                autocomplete="country-name"
+                aria-describedby="checkout-country-error"
+                data-testid="checkout-country"
+                data-hook="country"
+              >
+                <option value="">Choose a country</option>
+              </select>
+              <p
+                class="field-error"
+                id="checkout-country-error"
+                data-testid="checkout-country-error"
+                data-hook="country-error"
+                hidden
+              ></p>
+            </div>
+
+            <div class="field">
+              <label class="check">
+                <input
+                  type="checkbox"
+                  name="terms"
+                  aria-describedby="checkout-terms-error"
+                  data-testid="checkout-terms"
+                  data-hook="terms"
+                />
+                I accept the terms of sale (practice data: nothing is charged or shipped)
+              </label>
+              <p
+                class="field-error"
+                id="checkout-terms-error"
+                data-testid="checkout-terms-error"
+                data-hook="terms-error"
+                hidden
+              ></p>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn" data-testid="checkout-submit" data-hook="submit">
+                Place order
+              </button>
+              <a href="/pages/cart.html" class="btn btn-quiet" data-testid="checkout-back"
+                >Back to cart</a
+              >
+            </div>
+          </form>
+        </section>
+
+        <section class="panel summary" aria-labelledby="summary-heading">
+          <h2 id="summary-heading">Order summary</h2>
+          <div aria-busy="true" data-testid="checkout-summary" data-hook="summary">
+            <p>Loading your cart…</p>
+          </div>
+        </section>
+      </div>
+    </main>
+    <div data-slot="footer"></div>
+  </body>
+</html>

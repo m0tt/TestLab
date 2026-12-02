@@ -27,7 +27,7 @@ Choices made: **Node + Express + TypeScript** backend, **vanilla HTML/CSS/JS** f
 | M10 | Pages: Tables, Dynamic content / waits | [x] |
 | M11 | Pages: Alerts & dialogs, Frames & windows, Shadow DOM | [x] |
 | M12 | Pages: Upload & download, Widgets | [x] |
-| M13 | Page: Mini shop (end-to-end flow) | [ ] |
+| M13 | Page: Mini shop (end-to-end flow) | [x] |
 | M14 | Pages: Storage & cookies, Network & realtime (+ WebSocket/SSE server) | [ ] |
 | M15 | Pages: Accessibility & visual, Broken things | [ ] |
 | M16 | Docker & README | [ ] |
@@ -256,8 +256,18 @@ TestLab_AI_ver2/
 - The date picker depends on the real date on purpose; the page says so. Playwright counts `aria-disabled` as disabled, so clicking an unavailable day needs `force`; also noted on the page.
 - Both pages fire no failing requests on load. Failed uploads after a deliberate action show in the console, as the page says.
 
-## M13 — Page: Mini shop  [ ]
-- [ ] **13. Mini shop**: product list with search and filters → product detail → cart (localStorage) → checkout form with validation → order confirmation → order history (requires login)
+## M13 — Page: Mini shop  [x]
+- [x] **13. Mini shop**: product list with search and filters → product detail → cart (localStorage) → checkout form with validation → order confirmation → order history (requires login)
+
+**Decisions made while building:**
+- Six real pages, so every step has its own URL: `/pages/shop.html` (list), `product.html?id=`, `cart.html`, `checkout.html`, `order.html?id=` (confirmation) and `orders.html` (history). A trail at the top of each (Products › Cart › Checkout › Confirmation, with the cart count and a "Your orders" link) ties them together. Shared code is in `public/js/shop.js`, styles in `public/css/shop.css`. No API changes.
+- Browsing and the cart work logged out. Checkout, order and orders are guarded on the server like the dashboard (redirect to `login.html?next=…`, then back); the cart waits in `localStorage['testlab.cart']` as `[{ productId, quantity }]`. Names, prices and stock are always loaded fresh.
+- List: search (300 ms debounce, name or SKU), category, price range, in stock only and sort, 12 per page. All filters live in the URL (`pushState`, so Back steps through them; a deep link survives reload); invalid URL values are dropped, and a minimum above the maximum is caught before any request.
+- Adding is capped at stock (and 99) minus what is already in the cart, and at 20 different products (the API's limits). Deliberate trick: if stock drops after that (another order, an admin `PATCH`), the cart and checkout warn per line but still let you place the order; the server's `422 UNPROCESSABLE_ORDER` is shown and the refused lines are marked.
+- Checkout validates in its own script: name (prefilled from the account), street, city, a postcode whose format depends on the country (Poland, Germany, United Kingdom, France, Spain, United States), country and a terms checkbox. A placed order empties the cart and opens `order.html?id=N&placed=1`.
+- The confirmation is a till receipt with the status as a stamp. Pending orders can be paid (`PATCH /api/orders/:id/status` → `paid`); pending and paid ones can be cancelled there or in the history (stock goes back). Another user's order shows the 403, an unknown one the 404.
+- History: `GET /api/orders` newest first, 10 per page, with a server-side status filter; an admin sees every customer's orders and the page says so.
+- Found while testing and reviewing: a cart quantity is committed on blur, so rebuilding the table then would swallow the click that caused the blur (mousedown and mouseup land on different elements). The cart updates its rows and total in place instead. Browsers already fire `change` on Enter, so the cart doesn't add its own. Hard mode strips `data-hook` right after `init`, so every hook is looked up there, including ones only filled after the product loads.
 
 **Done when:** an order placed in the UI shows up in `GET /api/orders`.
 

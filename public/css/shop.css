@@ -1,0 +1,601 @@
+/*
+ * Mini shop pages (shop, product, cart, checkout, order, orders). Loaded after components.css.
+ * State is styled with data-state / aria attributes only, so Hard mode keeps working.
+ */
+
+/* ---- The trail: the four steps of buying, plus the order history ---- */
+
+.trail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  margin-bottom: var(--space-6);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--rule);
+}
+
+.trail-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.trail-steps li {
+  counter-increment: step;
+  max-width: none;
+}
+
+.trail-steps li > a,
+.trail-steps li > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--graphite);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.trail-steps a {
+  color: var(--ink);
+}
+
+.trail-steps a:hover .trail-label {
+  text-decoration: underline;
+  text-decoration-color: var(--inspector);
+  text-decoration-thickness: 2px;
+}
+
+.trail-steps li > :first-child::before {
+  content: counter(step);
+  display: inline-grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font-size: var(--step--1);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.trail-steps li[data-state='current'] > :first-child {
+  color: var(--inspector);
+  font-weight: 700;
+}
+
+.trail-steps li[data-state='current'] > :first-child::before {
+  border-color: var(--inspector);
+  background: var(--inspector);
+  color: var(--inspector-ink);
+}
+
+.trail-count {
+  min-width: 1.5rem;
+  padding: 0 0.4rem;
+  border-radius: 1rem;
+  background: var(--ink);
+  color: var(--sheet);
+  font-size: var(--step--1);
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.trail-count[data-state='empty'] {
+  background: var(--rule);
+  color: var(--graphite);
+}
+
+.trail-history {
+  font-weight: 600;
+}
+
+/* ---- Product list ---- */
+
+.shop-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.filters {
+  position: sticky;
+  top: var(--space-5);
+  padding: var(--space-5);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+  background: var(--sheet);
+}
+
+.form .price-range {
+  padding: 0;
+  border: 0;
+}
+
+.form .price-range legend {
+  padding: 0;
+  --casl: 0;
+  margin-bottom: var(--space-2);
+  font-size: var(--step-0);
+  font-weight: 600;
+}
+
+.price-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.form .price-fields > .field {
+  margin-top: 0;
+}
+
+.results > * + * {
+  margin-top: var(--space-4);
+}
+
+.results-count {
+  color: var(--graphite);
+}
+
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
+  gap: var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+
+.product-grid[aria-busy='true'] {
+  opacity: 0.5;
+  transition: opacity 0.2s 0.15s;
+}
+
+.product-card {
+  display: flex;
+  flex-direction: column;
+  max-width: none;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+  background: var(--sheet);
+}
+
+.product-card-image {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 1;
+  object-fit: cover;
+  border-bottom: 1px solid var(--rule);
+}
+
+.product-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+}
+
+.product-card-body .btn {
+  margin-top: auto;
+}
+
+.product-name {
+  font-size: var(--step-1);
+}
+
+.product-name a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.product-name a:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--inspector);
+}
+
+.product-meta {
+  color: var(--graphite);
+  font-size: var(--step--1);
+}
+
+.product-price {
+  --casl: 1;
+  font-size: var(--step-2);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.stock[data-state='in'] {
+  color: var(--pass);
+}
+
+.stock[data-state='out'] {
+  color: var(--fail);
+  font-weight: 600;
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Product detail ---- */
+
+.product-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: var(--space-7);
+  align-items: start;
+}
+
+.product-detail-image {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+}
+
+.product-detail .page-intro {
+  margin-bottom: 0;
+}
+
+.buy > * + * {
+  margin-top: var(--space-5);
+}
+
+.buy .product-price {
+  font-size: var(--step-4);
+}
+
+.stepper {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.stepper .btn {
+  width: 2.5rem;
+  padding: 0;
+  font-size: var(--step-1);
+}
+
+.form .stepper input,
+.qty-input {
+  width: 5rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.outcome-line {
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--rule-strong);
+  font-weight: 500;
+}
+
+.outcome-line:empty {
+  display: none;
+}
+
+.outcome-line[data-state='done'] {
+  border-left-color: var(--pass);
+  color: var(--pass);
+}
+
+.outcome-line[data-state='warn'] {
+  border-left-color: var(--fail);
+  color: var(--fail);
+}
+
+/* ---- Cart ---- */
+
+.cart > * + * {
+  margin-top: var(--space-5);
+}
+
+.cart-table td {
+  vertical-align: middle;
+}
+
+.line-product {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 14rem;
+}
+
+.line-image {
+  width: 4rem;
+  height: 3rem;
+  object-fit: cover;
+  border-radius: var(--radius-s);
+}
+
+.qty-input {
+  min-height: 2.25rem;
+  padding: var(--space-1) var(--space-2);
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius-s);
+  background: var(--sheet);
+}
+
+.line-warning {
+  color: var(--fail);
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.line-name > * + * {
+  margin-top: var(--space-1);
+}
+
+.cart-summary {
+  --casl: 1;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  max-width: none;
+  padding-top: var(--space-3);
+  border-top: 1.5px solid var(--ink);
+  font-size: var(--step-1);
+  font-weight: 800;
+}
+
+.empty {
+  color: var(--graphite);
+  font-size: var(--step-1);
+}
+
+/* ---- Checkout ---- */
+
+.checkout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.summary {
+  position: sticky;
+  top: var(--space-5);
+}
+
+.summary-lines {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.summary-lines li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 var(--space-3);
+  max-width: none;
+}
+
+.summary-lines li[data-state='refused'] {
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--fail);
+}
+
+.summary-lines .line-warning {
+  grid-column: 1 / -1;
+}
+
+.summary-total {
+  --casl: 1;
+  display: flex;
+  justify-content: space-between;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--rule-strong);
+  font-size: var(--step-1);
+  font-weight: 800;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Order: the receipt ---- */
+
+.order-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 25rem);
+  gap: var(--space-7);
+  align-items: start;
+}
+
+.order-layout .page-intro {
+  margin-bottom: 0;
+}
+
+/* Till paper: mono type, dashed tear lines and a torn zigzag edge top and bottom. */
+.receipt {
+  --mono: 1;
+  --tooth: 12px;
+  padding: var(--space-6) var(--space-5);
+  background: var(--sheet);
+  font-size: 0.9rem;
+  mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--tooth)
+      51% repeat-x,
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / var(--tooth) 51%
+      repeat-x;
+}
+
+.receipt > * + * {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1.5px dashed var(--rule-strong);
+}
+
+.receipt > div > * + * {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1.5px dashed var(--rule-strong);
+}
+
+.receipt-head {
+  --mono: 0;
+  font-size: var(--step-1);
+  text-align: center;
+}
+
+.receipt-meta {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-1) var(--space-4);
+  align-items: center;
+}
+
+.receipt-meta dt {
+  color: var(--graphite);
+}
+
+.receipt-meta dd {
+  margin: 0;
+  text-align: right;
+}
+
+/* The status as a rubber stamp; it lands again whenever the status changes. */
+.receipt .status {
+  padding: 0.1rem 0.6rem;
+  border-width: 2px;
+  font-size: var(--step-0);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  transform: rotate(-4deg);
+  animation: stamp 0.35s cubic-bezier(0.3, 1.6, 0.6, 1);
+}
+
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-12deg) scale(1.6);
+  }
+}
+
+.receipt-lines {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.receipt-lines td,
+.receipt-lines th {
+  padding: var(--space-1) 0;
+  vertical-align: top;
+  text-align: left;
+}
+
+.receipt-lines .num {
+  padding-left: var(--space-4);
+  text-align: right;
+}
+
+.receipt-item,
+.receipt-qty {
+  display: block;
+}
+
+.receipt-qty {
+  color: var(--graphite);
+  font-size: var(--step--1);
+}
+
+.receipt-lines tfoot th,
+.receipt-lines tfoot td {
+  padding-top: var(--space-3);
+  border-top: 1.5px solid var(--ink);
+  font-size: var(--step-1);
+  font-weight: 800;
+}
+
+.receipt-address {
+  display: grid;
+  font-style: normal;
+}
+
+.receipt-label {
+  color: var(--graphite);
+}
+
+/* ---- Order history ---- */
+
+.orders-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  margin-bottom: var(--space-4);
+}
+
+.orders-tools + .results-count {
+  margin-bottom: var(--space-3);
+}
+
+.orders-tools + .results-count + * + .pager {
+  margin-top: var(--space-4);
+}
+
+/* ---- Small screens ---- */
+
+@media (max-width: 52rem) {
+  .shop-layout,
+  .product-detail,
+  .checkout,
+  .order-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+
+  .filters,
+  .summary {
+    position: static;
+  }
+
+  .product-detail-image {
+    max-width: 24rem;
+  }
+
+  .receipt {
+    max-width: 25rem;
+  }
+}
+
+/* Phones: the cart keeps its quantity and total columns in view. */
+@media (max-width: 36rem) {
+  .line-image,
+  .cart-table .unit {
+    display: none;
+  }
+
+  .line-product {
+    min-width: 0;
+  }
+
+  .cart-table th,
+  .cart-table td {
+    padding-inline: var(--space-1);
+  }
+
+  .qty-input {
+    width: 4rem;
+  }
+}
+
+.field label.check {
+  display: flex;
+  font-weight: 400;
+}

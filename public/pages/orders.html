@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/fonts/recursive-latin-full.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/shop.css" />
+    <script src="/js/theme-init.js"></script>
+    <title>Your orders · Mini shop · TestLab</title>
+    <script type="module" src="/js/pages/orders.js"></script>
+  </head>
+  <body>
+    <div data-slot="header"></div>
+    <main class="wrap">
+      <div class="page-intro">
+        <h1 data-testid="page-title">Your orders</h1>
+        <p class="lede">
+          Every order on your account, newest first, read from <code>GET /api/orders</code>. Open
+          one to see its receipt, or cancel it while it hasn’t shipped.
+        </p>
+        <div class="tricks" data-testid="page-tricks">
+          <p>
+            <strong>Tricks on this page:</strong> it needs a login. The seeded
+            <code>user@testlab.dev</code> already has six orders, so a new one is not the only row:
+            find it by its number. An admin sees every customer’s orders here. The status filter and
+            the pages are asked of the server, ten orders at a time. Cancelling changes the row in
+            place.
+          </p>
+        </div>
+      </div>
+
+      <nav class="trail" data-hook="trail"></nav>
+
+      <div class="orders-tools">
+        <div class="form">
+          <div class="field">
+            <label for="orders-status">Show</label>
+            <select id="orders-status" data-testid="orders-status-filter" data-hook="status">
+              <option value="">All orders</option>
+              <option value="pending">Pending</option>
+              <option value="paid">Paid</option>
+              <option value="shipped">Shipped</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          </div>
+        </div>
+        <p class="field-hint" data-testid="orders-admin-note" data-hook="admin-note" hidden>
+          You are logged in as an admin, so this lists every customer’s orders.
+        </p>
+      </div>
+
+      <p class="results-count" role="status" data-testid="orders-count" data-hook="count">
+        Loading your orders…
+      </p>
+      <div aria-busy="true" data-testid="orders-list" data-hook="list"></div>
+      <div class="pager" data-hook="pager" hidden>
+        <button
+          type="button"
+          class="btn btn-quiet btn-small"
+          data-testid="orders-prev"
+          data-hook="prev"
+        >
+          Previous page
+        </button>
+        <span data-testid="orders-page-info" data-hook="page-info"></span>
+        <button
+          type="button"
+          class="btn btn-quiet btn-small"
+          data-testid="orders-next"
+          data-hook="next"
+        >
+          Next page
+        </button>
+      </div>
+    </main>
+    <div data-slot="footer"></div>
+  </body>
+</html>

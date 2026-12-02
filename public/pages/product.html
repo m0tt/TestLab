@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/fonts/recursive-latin-full.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/shop.css" />
+    <script src="/js/theme-init.js"></script>
+    <title>Product · Mini shop · TestLab</title>
+    <script type="module" src="/js/pages/product.js"></script>
+  </head>
+  <body>
+    <div data-slot="header"></div>
+    <main class="wrap">
+      <nav class="trail" data-hook="trail"></nav>
+
+      <div class="product-detail" aria-busy="true" data-testid="product-detail" data-hook="detail">
+        <img
+          class="product-detail-image"
+          alt=""
+          width="400"
+          height="300"
+          data-hook="image"
+          hidden
+        />
+        <div class="page-intro">
+          <p class="product-meta" data-testid="product-category" data-hook="category"></p>
+          <h1 data-testid="page-title" data-hook="title">Loading product…</h1>
+          <p class="lede" data-testid="product-description" data-hook="description"></p>
+
+          <div class="buy" data-hook="buy" hidden>
+            <p class="product-price" data-testid="product-price" data-hook="price"></p>
+            <dl class="details">
+              <dt>SKU</dt>
+              <dd><code data-testid="product-sku" data-hook="sku"></code></dd>
+              <dt>Availability</dt>
+              <dd data-testid="product-stock" data-hook="stock"></dd>
+              <dt>Rating</dt>
+              <dd>
+                <tl-rating
+                  readonly
+                  label="Average rating"
+                  data-testid="product-rating"
+                  data-hook="rating"
+                ></tl-rating>
+                <span data-testid="product-rating-value" data-hook="rating-value"></span>
+              </dd>
+              <dt>In your cart</dt>
+              <dd data-testid="product-in-cart" data-hook="in-cart">0</dd>
+            </dl>
+
+            <form class="form add-form" novalidate data-testid="product-add-form" data-hook="form">
+              <div class="field">
+                <label for="product-quantity">Quantity</label>
+                <div class="stepper">
+                  <button
+                    type="button"
+                    class="btn btn-quiet"
+                    aria-label="One fewer"
+                    data-testid="product-quantity-decrease"
+                    data-hook="decrease"
+                  >
+                    −
+                  </button>
+                  <input
+                    id="product-quantity"
+                    name="quantity"
+                    type="number"
+                    inputmode="numeric"
+                    min="1"
+                    value="1"
+                    aria-describedby="product-quantity-error"
+                    data-testid="product-quantity"
+                    data-hook="quantity"
+                  />
+                  <button
+                    type="button"
+                    class="btn btn-quiet"
+                    aria-label="One more"
+                    data-testid="product-quantity-increase"
+                    data-hook="increase"
+                  >
+                    +
+                  </button>
+                </div>
+                <p
+                  class="field-error"
+                  id="product-quantity-error"
+                  data-testid="product-quantity-error"
+                  data-hook="quantity-error"
+                  hidden
+                ></p>
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="btn" data-testid="product-add" data-hook="add">
+                  Add to cart
+                </button>
+                <a href="/pages/cart.html" class="btn btn-quiet" data-testid="product-go-to-cart">
+                  Go to cart
+                </a>
+              </div>
+              <p
+                class="outcome-line"
+                role="status"
+                data-testid="product-add-result"
+                data-hook="result"
+              ></p>
+            </form>
+          </div>
+
+          <div
+            class="notice"
+            role="alert"
+            data-testid="product-error"
+            data-hook="error"
+            hidden
+          ></div>
+          <p>
+            <a href="/pages/shop.html" data-testid="product-back" data-hook="back"
+              >Back to all products</a
+            >
+          </p>
+
+          <div class="tricks" data-testid="page-tricks">
+            <p>
+              <strong>Tricks on this page:</strong> the product comes from <code>?id=</code> and
+              loads after the page appears. An unknown ID shows a “not found” message, and the
+              browser logs the API’s 404 in the console. The star rating is the
+              <code>&lt;tl-rating&gt;</code> element, inside a shadow root. The quantity can’t go
+              above what is in stock minus what is already in your cart.
+            </p>
+          </div>
+        </div>
+      </div>
+    </main>
+    <div data-slot="footer"></div>
+  </body>
+</html>

@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/fonts/recursive-latin-full.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/shop.css" />
+    <script src="/js/theme-init.js"></script>
+    <title>Mini shop · TestLab</title>
+    <script type="module" src="/js/pages/shop.js"></script>
+  </head>
+  <body>
+    <div data-slot="header"></div>
+    <main class="wrap">
+      <div class="page-intro">
+        <h1 data-testid="page-title">Mini shop</h1>
+        <p class="lede">
+          A small shop for practising a whole journey: find a product, put it in the cart, check
+          out, then check the order through the API. Browsing and the cart work without logging in;
+          checkout and your orders need an account.
+        </p>
+        <div class="tricks" data-testid="page-tricks">
+          <p>
+            <strong>Tricks on this page:</strong> the filters live in the URL, so a filtered list
+            can be opened directly and survives a reload; Back steps through earlier filters. Search
+            waits 300 ms after you stop typing. Results load from the API, so wait for the count to
+            change rather than for the grid to exist. A minimum price above the maximum is caught
+            before any request is sent. Seven products are out of stock and can't be added. The cart
+            is kept in <code>localStorage</code> under <code>testlab.cart</code>.
+          </p>
+        </div>
+      </div>
+
+      <nav class="trail" data-hook="trail"></nav>
+
+      <div class="shop-layout">
+        <form
+          class="form filters"
+          role="search"
+          aria-label="Filter products"
+          novalidate
+          data-testid="shop-filters"
+          data-hook="filters"
+        >
+          <div class="field">
+            <label for="shop-search">Search</label>
+            <input
+              id="shop-search"
+              name="q"
+              type="search"
+              placeholder="Name or SKU"
+              autocomplete="off"
+              data-testid="shop-search"
+              data-hook="search"
+            />
+          </div>
+
+          <div class="field">
+            <label for="shop-category">Category</label>
+            <select
+              id="shop-category"
+              name="category"
+              data-testid="shop-category"
+              data-hook="category"
+            >
+              <option value="">All categories</option>
+            </select>
+          </div>
+
+          <fieldset class="price-range">
+            <legend>Price ($)</legend>
+            <div class="price-fields">
+              <div class="field">
+                <label for="shop-min-price">From</label>
+                <input
+                  id="shop-min-price"
+                  name="minPrice"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  inputmode="decimal"
+                  data-testid="shop-min-price"
+                  data-hook="min-price"
+                />
+              </div>
+              <div class="field">
+                <label for="shop-max-price">To</label>
+                <input
+                  id="shop-max-price"
+                  name="maxPrice"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  inputmode="decimal"
+                  aria-describedby="shop-price-error"
+                  data-testid="shop-max-price"
+                  data-hook="max-price"
+                />
+              </div>
+            </div>
+            <p
+              class="field-error"
+              id="shop-price-error"
+              data-testid="shop-price-error"
+              data-hook="price-error"
+              hidden
+            ></p>
+          </fieldset>
+
+          <label class="check">
+            <input
+              type="checkbox"
+              name="inStock"
+              data-testid="shop-in-stock"
+              data-hook="in-stock"
+            />
+            In stock only
+          </label>
+
+          <div class="field">
+            <label for="shop-sort">Sort by</label>
+            <select id="shop-sort" name="sort" data-testid="shop-sort" data-hook="sort">
+              <option value="">Oldest listing first</option>
+              <option value="-createdAt">Newest listing first</option>
+              <option value="name">Name, A to Z</option>
+              <option value="price">Price, low to high</option>
+              <option value="-price">Price, high to low</option>
+              <option value="-rating">Best rated</option>
+            </select>
+          </div>
+
+          <button
+            type="reset"
+            class="btn btn-quiet btn-small"
+            data-testid="shop-clear"
+            data-hook="clear"
+          >
+            Clear filters
+          </button>
+        </form>
+
+        <section class="results" aria-labelledby="results-heading">
+          <h2 id="results-heading" class="visually-hidden">Products</h2>
+          <p class="results-count" role="status" data-testid="shop-results-count" data-hook="count">
+            Loading products…
+          </p>
+          <ul class="product-grid" aria-busy="true" data-testid="shop-grid" data-hook="grid"></ul>
+          <div class="pager" data-hook="pager" hidden>
+            <button
+              type="button"
+              class="btn btn-quiet btn-small"
+              data-testid="shop-prev"
+              data-hook="prev"
+            >
+              Previous page
+            </button>
+            <span data-testid="shop-page-info" data-hook="page-info"></span>
+            <button
+              type="button"
+              class="btn btn-quiet btn-small"
+              data-testid="shop-next"
+              data-hook="next"
+            >
+              Next page
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
+    <div data-slot="footer"></div>
+  </body>
+</html>

@@ -129,7 +129,7 @@ export const GROUPS = [
         title: 'Mini shop',
         description: 'Browse products, fill a cart, check out and see your order history.',
         practise: 'end-to-end journeys, API checks after UI actions',
-        built: false,
+        built: true,
       },
     ],
   },
