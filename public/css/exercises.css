@@ -1,0 +1,480 @@
+/*
+ * Exercise pages (Buttons and clicks, Drag and drop, Mouse and keyboard, and later ones):
+ * a grid of small exercises, each with an instruction, a stage and an outcome line.
+ * Loaded after base.css and components.css. State is styled through ARIA and data-state
+ * attributes only, so Hard mode keeps working.
+ */
+
+.exercises {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr));
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.exercise {
+  padding: var(--space-5);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+  background: var(--sheet);
+}
+
+.exercise > * + * {
+  margin-top: var(--space-4);
+}
+
+.exercise h2 {
+  font-size: var(--step-2);
+}
+
+.exercise-wide {
+  grid-column: 1 / -1;
+}
+
+/* The area where the thing to test lives. */
+.stage {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 6rem;
+  padding: var(--space-4);
+  border: 1px dashed var(--rule-strong);
+  border-radius: var(--radius-m);
+  background: var(--pad);
+}
+
+.stage-tall {
+  min-height: 13rem;
+}
+
+/* What happened, for a test to assert on. */
+.outcome {
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--rule-strong);
+  font-weight: 500;
+}
+
+.outcome[data-state='done'] {
+  border-left-color: var(--pass);
+  color: var(--pass);
+}
+
+.outcome[data-state='warn'] {
+  border-left-color: var(--fail);
+  color: var(--fail);
+}
+
+kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0 0.35em;
+  border: 1px solid var(--rule-strong);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-s);
+  background: var(--sheet);
+  font-size: 0.85em;
+  text-align: center;
+}
+
+/* ---- Menus (context menu and hover menu) ---- */
+
+.menu {
+  min-width: 11rem;
+  padding: var(--space-1);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-m);
+  background: var(--sheet);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.16);
+  list-style: none;
+}
+
+.menu button,
+.menu a {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-s);
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  text-decoration: none;
+}
+
+.menu button:hover,
+.menu button:focus-visible,
+.menu a:hover,
+.menu a:focus-visible,
+.menu [aria-expanded='true'] {
+  outline: none;
+  background: var(--inspector);
+  color: var(--inspector-ink);
+}
+
+.menu .danger {
+  color: var(--fail);
+}
+
+.context-menu {
+  position: absolute;
+  z-index: 50;
+}
+
+.file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius-m);
+  background: var(--sheet);
+  cursor: context-menu;
+  user-select: none;
+}
+
+/* ---- Click and hold ---- */
+
+.hold-meter {
+  flex-basis: 100%;
+  height: 0.6rem;
+  overflow: hidden;
+  border: 1px solid var(--rule-strong);
+  border-radius: 1rem;
+  background: var(--sheet);
+}
+
+.hold-fill {
+  width: 0;
+  height: 100%;
+  background: var(--inspector);
+}
+
+.hold-meter[data-state='done'] .hold-fill {
+  background: var(--pass);
+}
+
+/* ---- The dodging button ---- */
+
+.arena {
+  position: relative;
+  height: 13rem;
+  overflow: hidden;
+  border: 1px dashed var(--rule-strong);
+  border-radius: var(--radius-m);
+  background: var(--pad);
+}
+
+.arena .btn {
+  position: absolute;
+  transition:
+    left 0.12s ease-out,
+    top 0.12s ease-out;
+}
+
+/* ---- Hidden buttons ---- */
+
+.invisible {
+  visibility: hidden;
+}
+
+.see-through {
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.see-through[data-state='shown'] {
+  opacity: 1;
+}
+
+/* ---- Overlay ---- */
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-m);
+  background: rgb(24 34 47 / 0.82);
+  color: #fbfcf8;
+  text-align: center;
+}
+
+/* ---- Drag and drop: board ---- */
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 14rem;
+  padding: var(--space-3);
+  border: 1.5px dashed var(--rule-strong);
+  border-radius: var(--radius-m);
+  background: var(--pad);
+}
+
+.column[data-state='over'] {
+  border-color: var(--inspector);
+  background: var(--inspector-fill);
+}
+
+.column h3 {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--step-0);
+}
+
+.column ul {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-m);
+  background: var(--sheet);
+  cursor: grab;
+  user-select: none;
+}
+
+.card[data-state='dragging'] {
+  opacity: 0.45;
+}
+
+/* ---- Drag and drop: sortable list ---- */
+
+.sortable {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.sortable li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-m);
+  background: var(--sheet);
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.sortable li[data-state='dragging'] {
+  position: relative;
+  z-index: 2;
+  border-color: var(--inspector);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.16);
+  cursor: grabbing;
+}
+
+.grip {
+  color: var(--graphite);
+  letter-spacing: -0.15em;
+}
+
+/* ---- Drag and drop: custom slider ---- */
+
+.slider {
+  position: relative;
+  flex: 1;
+  height: 2.5rem;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.slider-track {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  height: 0.5rem;
+  border-radius: 1rem;
+  background: var(--rule);
+  transform: translateY(-50%);
+}
+
+.slider-fill {
+  height: 100%;
+  border-radius: 1rem;
+  background: var(--inspector);
+}
+
+.slider-thumb {
+  position: absolute;
+  top: 50%;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid var(--inspector);
+  border-radius: 50%;
+  background: var(--sheet);
+  transform: translate(-50%, -50%);
+}
+
+.slider:focus-visible .slider-thumb {
+  outline: 2px solid var(--inspector);
+  outline-offset: 2px;
+}
+
+.slider:focus-visible {
+  outline: none;
+}
+
+.slider-value {
+  --mono: 1;
+  min-width: 4ch;
+  font-weight: 600;
+  text-align: right;
+}
+
+/* ---- Drag and drop: resizable box ---- */
+
+.resizable {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--inspector);
+  border-radius: var(--radius-m);
+  background: var(--inspector-fill);
+  font-weight: 600;
+}
+
+.resize-handle {
+  position: absolute;
+  right: -0.6rem;
+  bottom: -0.6rem;
+  width: 1.2rem;
+  height: 1.2rem;
+  padding: 0;
+  border: 2px solid var(--inspector);
+  border-radius: var(--radius-s);
+  background: var(--sheet);
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+/* ---- Mouse and keyboard: hover menu ---- */
+
+.hover-nav {
+  position: relative;
+}
+
+.hover-nav > ul {
+  display: flex;
+  gap: var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.hover-nav li {
+  position: relative;
+}
+
+.hover-nav .menu {
+  position: absolute;
+  z-index: 10;
+}
+
+.hover-nav > ul > li > .menu {
+  top: 100%;
+  left: 0;
+}
+
+.hover-nav .menu .menu {
+  top: calc(-1 * var(--space-1));
+  left: 100%;
+}
+
+.hover-stage {
+  align-items: flex-start;
+}
+
+/* ---- Mouse and keyboard: tooltip ---- */
+
+.tooltip-anchor {
+  position: relative;
+  display: inline-block;
+}
+
+.tooltip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  z-index: 10;
+  width: max-content;
+  max-width: 16rem;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-s);
+  background: var(--ink);
+  color: var(--sheet);
+  font-size: var(--step--1);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* ---- Mouse and keyboard: logs ---- */
+
+.log {
+  max-height: 14rem;
+  overflow-y: auto;
+}
+
+.log .table td {
+  --mono: 1;
+}
+
+.lamp {
+  width: 3rem;
+  height: 3rem;
+  border: 2px solid var(--rule-strong);
+  border-radius: 50%;
+  background: var(--pad);
+}
+
+.lamp[data-state='on'] {
+  border-color: var(--hazard);
+  background: var(--hazard);
+  box-shadow: 0 0 1.5rem var(--hazard);
+}
+
+.copy-source {
+  --mono: 1;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-m);
+  background: var(--sheet);
+  user-select: all;
+}
+
+@media (max-width: 52rem) {
+  .board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* No room beside the menu: the submenu opens indented below its item instead. */
+  .hover-nav .menu .menu {
+    position: static;
+    padding: 0 0 0 var(--space-4);
+    border: 0;
+    box-shadow: none;
+  }
+}

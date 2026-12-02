@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/fonts/recursive-latin-full.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/exercises.css" />
+    <script src="/js/theme-init.js"></script>
+    <title>Mouse and keyboard · TestLab</title>
+    <script type="module" src="/js/pages/mouse-keyboard.js"></script>
+  </head>
+  <body>
+    <div data-slot="header"></div>
+    <main class="wrap">
+      <div class="page-intro">
+        <h1 data-testid="page-title">Mouse and keyboard</h1>
+        <p class="lede">
+          Hover menus, tooltips, a key logger, keyboard shortcuts, focus and blur, and copy and
+          paste.
+        </p>
+        <div class="tricks" data-testid="page-tricks">
+          <p><strong>Tricks on this page:</strong></p>
+          <ul>
+            <li>
+              The menu opens on hover and stays open for 0.3 seconds after the mouse leaves, so
+              moving diagonally to a submenu works. Electronics has a second-level submenu. A click
+              pins a menu open until you click it again, press <kbd>Esc</kbd> or click elsewhere.
+            </li>
+            <li>
+              The custom tooltip appears 0.5 seconds after the mouse arrives (at once on keyboard
+              focus). The other tooltip is the browser's own <code>title</code>, which is not part
+              of the page and can't be screenshotted.
+            </li>
+            <li>
+              Shortcuts are ignored while you type in a text field. <kbd>g</kbd> then
+              <kbd>h</kbd> must come within one second.
+            </li>
+            <li>
+              One field is skipped by <kbd>Tab</kbd> (<code>tabindex="-1"</code>); click it instead.
+              The code field checks itself when it loses focus.
+            </li>
+            <li>
+              Copy and paste use the clipboard API, which needs permission: tests usually have to
+              grant <code>clipboard-read</code> and <code>clipboard-write</code>. Without it, Paste
+              from the clipboard may wait for a permission prompt that nobody answers, or be refused
+              (the page then says so).
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercises">
+        <section class="exercise" aria-labelledby="ex-hover">
+          <h2 id="ex-hover">Hover menu</h2>
+          <p>Hover Products, then Electronics, then pick Laptops.</p>
+          <div class="stage stage-tall hover-stage">
+            <nav class="hover-nav" aria-label="Shop" data-hook="hover-nav">
+              <ul>
+                <li data-hook="menu-root">
+                  <button
+                    type="button"
+                    class="btn btn-quiet"
+                    aria-haspopup="menu"
+                    aria-expanded="false"
+                    data-testid="menu-products"
+                  >
+                    Products
+                  </button>
+                  <ul class="menu" role="menu" aria-label="Products" hidden>
+                    <li role="none" data-hook="menu-root">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        aria-haspopup="menu"
+                        aria-expanded="false"
+                        data-testid="menu-electronics"
+                      >
+                        Electronics <span aria-hidden="true">›</span>
+                      </button>
+                      <ul class="menu" role="menu" aria-label="Electronics" hidden>
+                        <li role="none">
+                          <button type="button" role="menuitem" data-testid="menu-phones">
+                            Phones
+                          </button>
+                        </li>
+                        <li role="none">
+                          <button type="button" role="menuitem" data-testid="menu-laptops">
+                            Laptops
+                          </button>
+                        </li>
+                      </ul>
+                    </li>
+                    <li role="none">
+                      <button type="button" role="menuitem" data-testid="menu-books">Books</button>
+                    </li>
+                    <li role="none">
+                      <button type="button" role="menuitem" data-testid="menu-home-goods">
+                        Home
+                      </button>
+                    </li>
+                  </ul>
+                </li>
+                <li data-hook="menu-root">
+                  <button
+                    type="button"
+                    class="btn btn-quiet"
+                    aria-haspopup="menu"
+                    aria-expanded="false"
+                    data-testid="menu-help"
+                  >
+                    Help
+                  </button>
+                  <ul class="menu" role="menu" aria-label="Help" hidden>
+                    <li role="none">
+                      <button type="button" role="menuitem" data-testid="menu-docs">
+                        Documentation
+                      </button>
+                    </li>
+                    <li role="none">
+                      <button type="button" role="menuitem" data-testid="menu-contact">
+                        Contact us
+                      </button>
+                    </li>
+                  </ul>
+                </li>
+              </ul>
+            </nav>
+          </div>
+          <p class="outcome" role="status" data-testid="menu-result" data-hook="menu-result">
+            Nothing chosen yet.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-tooltip">
+          <h2 id="ex-tooltip">Tooltips</h2>
+          <p>
+            Hover (or focus) the first button to see its tooltip. Hover the second for the browser's
+            own tooltip.
+          </p>
+          <div class="stage">
+            <span class="tooltip-anchor">
+              <button
+                type="button"
+                class="btn btn-quiet"
+                aria-describedby="tooltip-flaky"
+                data-testid="tooltip-trigger"
+                data-hook="tooltip-trigger"
+              >
+                What is a flaky test?
+              </button>
+              <span
+                class="tooltip"
+                role="tooltip"
+                id="tooltip-flaky"
+                data-testid="tooltip"
+                data-hook="tooltip"
+                hidden
+                >A test that sometimes passes and sometimes fails without any change to the
+                code.</span
+              >
+            </span>
+            <button
+              type="button"
+              class="btn btn-quiet"
+              title="This text comes from the title attribute."
+              data-testid="title-tooltip-trigger"
+            >
+              Native tooltip
+            </button>
+          </div>
+          <p class="outcome" role="status" data-testid="tooltip-result" data-hook="tooltip-result">
+            The tooltip is hidden.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-keys">
+          <h2 id="ex-keys">Key logger</h2>
+          <p>
+            Type in the box. Each key press is listed with its <code>key</code>, its
+            <code>code</code> and the modifiers held.
+          </p>
+          <div class="field">
+            <label for="key-input">Type here</label>
+            <input
+              id="key-input"
+              class="input"
+              autocomplete="off"
+              data-testid="key-input"
+              data-hook="key-input"
+            />
+          </div>
+          <p class="outcome" role="status" data-testid="key-result" data-hook="key-result">
+            No keys pressed yet.
+          </p>
+          <div class="log table-wrap">
+            <table class="table" data-testid="key-log">
+              <caption class="visually-hidden">
+                Key presses, newest first
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">key</th>
+                  <th scope="col">code</th>
+                  <th scope="col">Modifiers</th>
+                </tr>
+              </thead>
+              <tbody data-hook="key-log"></tbody>
+            </table>
+          </div>
+          <button
+            type="button"
+            class="btn btn-quiet btn-small"
+            data-testid="key-clear"
+            data-hook="key-clear"
+          >
+            Clear the log
+          </button>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-shortcuts">
+          <h2 id="ex-shortcuts">Shortcuts</h2>
+          <ul>
+            <li>
+              <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> (<kbd>⌘</kbd> on a Mac) switches the
+              lamp on and off.
+            </li>
+            <li><kbd>?</kbd> shows or hides the shortcut help.</li>
+            <li><kbd>g</kbd> then <kbd>h</kbd> is a two-key sequence.</li>
+          </ul>
+          <div class="stage">
+            <div
+              class="lamp"
+              role="img"
+              aria-label="Lamp, off"
+              data-state="off"
+              data-testid="lamp"
+              data-hook="lamp"
+            ></div>
+            <p data-testid="lamp-state" data-hook="lamp-state">The lamp is off.</p>
+          </div>
+          <div
+            class="notice"
+            data-tone="info"
+            data-testid="shortcut-help"
+            data-hook="shortcut-help"
+            hidden
+          >
+            <p>Help: these shortcuts work anywhere on the page except inside text fields.</p>
+          </div>
+          <p
+            class="outcome"
+            role="status"
+            data-testid="shortcut-result"
+            data-hook="shortcut-result"
+          >
+            No shortcut used yet.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-focus">
+          <h2 id="ex-focus">Focus and blur</h2>
+          <p>
+            Move between the fields with <kbd>Tab</kbd> or the mouse. The code is checked when you
+            leave its field.
+          </p>
+          <div class="form" data-hook="focus-form">
+            <div class="field">
+              <label for="focus-name">Name</label>
+              <input id="focus-name" data-testid="focus-name" />
+            </div>
+            <div class="field">
+              <label for="focus-code">Four-digit code</label>
+              <input
+                id="focus-code"
+                inputmode="numeric"
+                aria-describedby="focus-code-error"
+                data-testid="focus-code"
+                data-hook="focus-code"
+              />
+              <p
+                class="field-error"
+                id="focus-code-error"
+                data-testid="focus-code-error"
+                data-hook="focus-code-error"
+                hidden
+              ></p>
+            </div>
+            <div class="field">
+              <label for="focus-skipped">Skipped by Tab</label>
+              <input id="focus-skipped" tabindex="-1" data-testid="focus-skipped" />
+            </div>
+            <div class="field">
+              <label for="focus-notes">Notes</label>
+              <input id="focus-notes" data-testid="focus-notes" />
+            </div>
+          </div>
+          <p class="outcome" role="status" data-testid="focus-result" data-hook="focus-result">
+            Nothing has focus yet.
+          </p>
+          <ol
+            class="field-hint"
+            data-testid="focus-log"
+            data-hook="focus-log"
+            aria-label="Focus events, newest first"
+          ></ol>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-clipboard">
+          <h2 id="ex-clipboard">Copy and paste</h2>
+          <p>
+            Copy the coupon code with the button (or select it and press <kbd>Ctrl</kbd> +
+            <kbd>C</kbd>), then paste it below.
+          </p>
+          <div class="stage">
+            <span class="copy-source" data-testid="coupon-code" data-hook="coupon"
+              >TESTLAB-2026</span
+            >
+            <button
+              type="button"
+              class="btn btn-small"
+              data-testid="copy-button"
+              data-hook="copy-button"
+            >
+              Copy code
+            </button>
+          </div>
+          <div class="field">
+            <label for="paste-target">Paste the code here</label>
+            <textarea
+              id="paste-target"
+              class="input"
+              rows="2"
+              data-testid="paste-target"
+              data-hook="paste-target"
+            ></textarea>
+          </div>
+          <button
+            type="button"
+            class="btn btn-quiet btn-small"
+            data-testid="paste-button"
+            data-hook="paste-button"
+          >
+            Paste from the clipboard
+          </button>
+          <p
+            class="outcome"
+            role="status"
+            data-testid="clipboard-result"
+            data-hook="clipboard-result"
+          >
+            Nothing copied or pasted yet.
+          </p>
+        </section>
+      </div>
+    </main>
+    <div data-slot="footer"></div>
+  </body>
+</html>

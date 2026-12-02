@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/fonts/recursive-latin-full.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/exercises.css" />
+    <script src="/js/theme-init.js"></script>
+    <title>Buttons and clicks · TestLab</title>
+    <script type="module" src="/js/pages/buttons.js"></script>
+  </head>
+  <body>
+    <div data-slot="header"></div>
+    <main class="wrap">
+      <div class="page-intro">
+        <h1 data-testid="page-title">Buttons and clicks</h1>
+        <p class="lede">
+          Buttons that need more than a plain click: a double-click, a right-click, a long press,
+          patience, or a way past something in front of them.
+        </p>
+        <div class="tricks" data-testid="page-tricks">
+          <p><strong>Tricks on this page:</strong></p>
+          <ul>
+            <li>A double-click also fires two single clicks first.</li>
+            <li>
+              The right-click menu is the page's own, not the browser's; it opens at the mouse and
+              closes on <kbd>Esc</kbd> or a click elsewhere.
+            </li>
+            <li>The hold button needs the mouse (or <kbd>Space</kbd>) held down for 2 seconds.</li>
+            <li>
+              The delayed button is enabled after a random 2 to 5 seconds, so a fixed sleep will
+              sometimes be too short.
+            </li>
+            <li>
+              The dodging button jumps away when the mouse reaches it, and gives up after five
+              jumps. A keyboard press catches it at once.
+            </li>
+            <li>
+              Of the three hidden buttons, the see-through one (opacity 0) can be clicked before it
+              appears, and most tools count it as visible.
+            </li>
+            <li>
+              The last button is covered by an overlay until you accept it, so a normal click lands
+              on the overlay instead.
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercises">
+        <section class="exercise" aria-labelledby="ex-click">
+          <h2 id="ex-click">Click</h2>
+          <p>A plain button that counts its clicks. Start here.</p>
+          <div class="stage">
+            <button type="button" class="btn" data-testid="click-button" data-hook="click-button">
+              Click me
+            </button>
+          </div>
+          <p class="outcome" role="status" data-testid="click-result" data-hook="click-result">
+            Not clicked yet.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-dblclick">
+          <h2 id="ex-dblclick">Double-click</h2>
+          <p>Double-click the button. Single clicks are reported too.</p>
+          <div class="stage">
+            <button
+              type="button"
+              class="btn"
+              data-testid="dblclick-button"
+              data-hook="dblclick-button"
+            >
+              Double-click me
+            </button>
+          </div>
+          <p
+            class="outcome"
+            role="status"
+            data-testid="dblclick-result"
+            data-hook="dblclick-result"
+          >
+            Not double-clicked yet.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-context">
+          <h2 id="ex-context">Right-click menu</h2>
+          <p>
+            Right-click the file (or focus it and press <kbd>Shift</kbd> + <kbd>F10</kbd>) and pick
+            an action.
+          </p>
+          <div class="stage">
+            <button
+              type="button"
+              class="file-chip"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              data-testid="context-target"
+              data-hook="context-target"
+            >
+              report-2026.pdf
+            </button>
+          </div>
+          <p class="outcome" role="status" data-testid="context-result" data-hook="context-result">
+            No action chosen yet.
+          </p>
+          <ul
+            class="menu context-menu"
+            role="menu"
+            aria-label="File actions"
+            data-testid="context-menu"
+            data-hook="context-menu"
+            hidden
+          >
+            <li role="none">
+              <button type="button" role="menuitem" tabindex="-1" data-testid="context-open">
+                Open
+              </button>
+            </li>
+            <li role="none">
+              <button type="button" role="menuitem" tabindex="-1" data-testid="context-rename">
+                Rename
+              </button>
+            </li>
+            <li role="none">
+              <button type="button" role="menuitem" tabindex="-1" data-testid="context-download">
+                Download
+              </button>
+            </li>
+            <li role="none">
+              <button
+                type="button"
+                role="menuitem"
+                tabindex="-1"
+                class="danger"
+                data-testid="context-delete"
+              >
+                Delete
+              </button>
+            </li>
+          </ul>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-hold">
+          <h2 id="ex-hold">Click and hold</h2>
+          <p>Press and hold the button for 2 seconds. Letting go early starts over.</p>
+          <div class="stage">
+            <button type="button" class="btn" data-testid="hold-button" data-hook="hold-button">
+              Hold to confirm
+            </button>
+            <div
+              class="hold-meter"
+              role="progressbar"
+              aria-label="Hold progress"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="0"
+              data-testid="hold-progress"
+              data-hook="hold-meter"
+            >
+              <div class="hold-fill" data-hook="hold-fill"></div>
+            </div>
+          </div>
+          <p class="outcome" role="status" data-testid="hold-result" data-hook="hold-result">
+            Not held yet.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-delayed">
+          <h2 id="ex-delayed">Enabled after a delay</h2>
+          <p>
+            The button starts disabled and is enabled after 2 to 5 seconds. Wait for it, then click
+            it.
+          </p>
+          <div class="stage">
+            <button
+              type="button"
+              class="btn"
+              disabled
+              data-testid="delayed-button"
+              data-hook="delayed-button"
+            >
+              Continue
+            </button>
+            <button
+              type="button"
+              class="btn btn-quiet btn-small"
+              data-testid="delayed-restart"
+              data-hook="delayed-restart"
+            >
+              Disable it again
+            </button>
+          </div>
+          <p class="outcome" role="status" data-testid="delayed-result" data-hook="delayed-result">
+            Waiting for the button to be enabled…
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-dodge">
+          <h2 id="ex-dodge">The dodging button</h2>
+          <p>
+            Try to click it with the mouse. It jumps away when the pointer reaches it, five times at
+            most. The keyboard works straight away.
+          </p>
+          <div class="arena" data-testid="dodge-arena" data-hook="dodge-arena">
+            <button type="button" class="btn" data-testid="dodge-button" data-hook="dodge-button">
+              Catch me
+            </button>
+          </div>
+          <div class="form-actions">
+            <p class="outcome" role="status" data-testid="dodge-result" data-hook="dodge-result">
+              Not caught yet. Jumps so far: 0.
+            </p>
+            <button
+              type="button"
+              class="btn btn-quiet btn-small"
+              data-testid="dodge-reset"
+              data-hook="dodge-reset"
+            >
+              Start over
+            </button>
+          </div>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-hidden">
+          <h2 id="ex-hidden">Hidden, then shown</h2>
+          <p>
+            Three buttons are hidden in different ways. Press Show buttons and they appear one
+            second later.
+          </p>
+          <div class="stage">
+            <button
+              type="button"
+              class="btn btn-quiet"
+              data-testid="hidden-show"
+              data-hook="hidden-show"
+            >
+              Show buttons
+            </button>
+            <button
+              type="button"
+              class="btn"
+              hidden
+              data-testid="hidden-display-button"
+              data-hook="hidden-display"
+            >
+              Removed from layout
+            </button>
+            <button
+              type="button"
+              class="btn invisible"
+              data-testid="hidden-visibility-button"
+              data-hook="hidden-visibility"
+            >
+              Invisible
+            </button>
+            <button
+              type="button"
+              class="btn see-through"
+              data-testid="hidden-opacity-button"
+              data-hook="hidden-opacity"
+            >
+              See-through
+            </button>
+          </div>
+          <p class="outcome" role="status" data-testid="hidden-result" data-hook="hidden-result">
+            The buttons are hidden.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-overlay">
+          <h2 id="ex-overlay">Covered by an overlay</h2>
+          <p>The button is under a cookie overlay. Accept the overlay, then click the button.</p>
+          <div class="stage stage-tall">
+            <button
+              type="button"
+              class="btn"
+              data-testid="covered-button"
+              data-hook="covered-button"
+            >
+              Buy now
+            </button>
+            <div class="overlay" data-testid="overlay" data-hook="overlay">
+              <p>This site uses cookies to remember your theme.</p>
+              <button
+                type="button"
+                class="btn btn-small"
+                data-testid="overlay-accept"
+                data-hook="overlay-accept"
+              >
+                Accept cookies
+              </button>
+            </div>
+          </div>
+          <div class="form-actions">
+            <p
+              class="outcome"
+              role="status"
+              data-testid="covered-result"
+              data-hook="covered-result"
+            >
+              Not bought yet.
+            </p>
+            <button
+              type="button"
+              class="btn btn-quiet btn-small"
+              data-testid="overlay-restore"
+              data-hook="overlay-restore"
+            >
+              Bring the overlay back
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
+    <div data-slot="footer"></div>
+  </body>
+</html>

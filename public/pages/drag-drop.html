@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/fonts/recursive-latin-full.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/exercises.css" />
+    <script src="/js/theme-init.js"></script>
+    <title>Drag and drop · TestLab</title>
+    <script type="module" src="/js/pages/drag-drop.js"></script>
+  </head>
+  <body>
+    <div data-slot="header"></div>
+    <main class="wrap">
+      <div class="page-intro">
+        <h1 data-testid="page-title">Drag and drop</h1>
+        <p class="lede">
+          Move cards between lists, reorder a list, drag a slider and resize a box. Each one is
+          built differently, so each needs a slightly different technique.
+        </p>
+        <div class="tricks" data-testid="page-tricks">
+          <p><strong>Tricks on this page:</strong></p>
+          <ul>
+            <li>
+              The task board uses the browser's native drag and drop (<code>draggable</code> and
+              <code>drop</code> events). Some tools can't fire those with plain mouse moves.
+            </li>
+            <li>
+              If the page scrolls in the middle of a native drag (for example because the target
+              column is only partly on screen), Chromium may pick up the card that is under the
+              pointer after the scroll. Scroll the whole board into view before dragging.
+            </li>
+            <li>
+              The reorderable list, the slider and the resize handle use pointer events instead:
+              press, move, release. The list moves an item only while you keep the button down, and
+              drops it where you let go.
+            </li>
+            <li>
+              Each also works from the keyboard: <kbd>Alt</kbd> + <kbd>↑</kbd>/<kbd>↓</kbd> moves a
+              focused list item, arrow keys move the slider, and arrow keys on the focused handle
+              resize the box by 10 pixels (1 with <kbd>Shift</kbd>).
+            </li>
+            <li>The resizable box has a minimum and a maximum size.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercises">
+        <section class="exercise exercise-wide" aria-labelledby="ex-board">
+          <h2 id="ex-board">Move cards between lists</h2>
+          <p>Drag the cards between the three columns.</p>
+          <div class="board" data-hook="board">
+            <div class="column" data-testid="board-todo" data-hook="column">
+              <h3>To do <span data-testid="board-todo-count">3</span></h3>
+              <ul>
+                <li class="card" draggable="true" data-testid="card-write-tests">Write tests</li>
+                <li class="card" draggable="true" data-testid="card-review-pr">
+                  Review pull request
+                </li>
+                <li class="card" draggable="true" data-testid="card-update-docs">
+                  Update the docs
+                </li>
+              </ul>
+            </div>
+            <div class="column" data-testid="board-doing" data-hook="column">
+              <h3>Doing <span data-testid="board-doing-count">1</span></h3>
+              <ul>
+                <li class="card" draggable="true" data-testid="card-fix-flaky">
+                  Fix the flaky test
+                </li>
+              </ul>
+            </div>
+            <div class="column" data-testid="board-done" data-hook="column">
+              <h3>Done <span data-testid="board-done-count">1</span></h3>
+              <ul>
+                <li class="card" draggable="true" data-testid="card-set-up-ci">Set up CI</li>
+              </ul>
+            </div>
+          </div>
+          <p class="outcome" role="status" data-testid="board-result" data-hook="board-result">
+            Nothing moved yet.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-sort">
+          <h2 id="ex-sort">Reorder a list</h2>
+          <p>Drag the steps into the right order: plan, write, run, report.</p>
+          <ol
+            class="sortable"
+            aria-label="Test steps"
+            data-testid="sortable-list"
+            data-hook="sortable"
+          >
+            <li tabindex="0" data-testid="sortable-run">
+              <span class="grip" aria-hidden="true">⋮⋮</span>Run the tests
+            </li>
+            <li tabindex="0" data-testid="sortable-report">
+              <span class="grip" aria-hidden="true">⋮⋮</span>Report the results
+            </li>
+            <li tabindex="0" data-testid="sortable-plan">
+              <span class="grip" aria-hidden="true">⋮⋮</span>Plan the tests
+            </li>
+            <li tabindex="0" data-testid="sortable-write">
+              <span class="grip" aria-hidden="true">⋮⋮</span>Write the tests
+            </li>
+          </ol>
+          <p
+            class="outcome"
+            role="status"
+            data-testid="sortable-result"
+            data-hook="sortable-result"
+          >
+            Order: run, report, plan, write.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-slider">
+          <h2 id="ex-slider">Slider</h2>
+          <p>Drag the handle to set a value from 0 to 100. Try to hit exactly 75.</p>
+          <div class="stage">
+            <span id="slider-label">Coverage</span>
+            <div
+              class="slider"
+              role="slider"
+              tabindex="0"
+              aria-labelledby="slider-label"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="20"
+              data-testid="slider"
+              data-hook="slider"
+            >
+              <div class="slider-track">
+                <div class="slider-fill" data-hook="slider-fill"></div>
+              </div>
+              <div class="slider-thumb" data-testid="slider-thumb" data-hook="slider-thumb"></div>
+            </div>
+            <output class="slider-value" data-testid="slider-value" data-hook="slider-value"
+              >20</output
+            >
+          </div>
+          <p class="outcome" role="status" data-testid="slider-result" data-hook="slider-result">
+            Coverage is 20%.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-resize">
+          <h2 id="ex-resize">Resizable box</h2>
+          <p>Drag the corner handle. The box can be 120 to 400 pixels wide and 80 to 240 high.</p>
+          <div class="stage stage-tall">
+            <div class="resizable" data-testid="resizable-box" data-hook="box">
+              <span data-testid="resizable-size" data-hook="box-size">200 × 120</span>
+              <button
+                type="button"
+                class="resize-handle"
+                aria-label="Resize the box"
+                data-testid="resize-handle"
+                data-hook="handle"
+              ></button>
+            </div>
+          </div>
+          <p class="outcome" role="status" data-testid="resize-result" data-hook="resize-result">
+            The box is 200 × 120 pixels.
+          </p>
+        </section>
+      </div>
+    </main>
+    <div data-slot="footer"></div>
+  </body>
+</html>

@@ -23,7 +23,7 @@ Choices made: **Node + Express + TypeScript** backend, **vanilla HTML/CSS/JS** f
 | M6 | API documentation (OpenAPI + Swagger UI) | [x] |
 | M7 | Frontend foundation (layout, styles, home page, Hard mode) | [x] |
 | M8 | Pages: Login & Forms | [x] |
-| M9 | Pages: Buttons, Drag & drop, Mouse & keyboard | [ ] |
+| M9 | Pages: Buttons, Drag & drop, Mouse & keyboard | [x] |
 | M10 | Pages: Tables, Dynamic content / waits | [ ] |
 | M11 | Pages: Alerts & dialogs, Frames & windows, Shadow DOM | [ ] |
 | M12 | Pages: Upload & download, Widgets | [ ] |
@@ -207,10 +207,17 @@ TestLab_AI_ver2/
 - The Forms page posts to `POST /api/echo` and shows the body the server received. Numbers and ranges are sent as numbers, multi-selects and checkbox groups as arrays, a lone checkbox as true/false; disabled fields are left out.
 - Console: page loads are clean. A deliberately failed request (wrong password, locked account, taken email) shows up as the browser's own "failed to load resource" line; the pages say so.
 
-## M9 — Pages: Buttons, Drag & drop, Mouse & keyboard  [ ]
-- [ ] **3. Buttons & clicks**: double-click, right-click menu, click-and-hold, a button enabled after a delay, a button that dodges the mouse, a hidden-then-shown button, a button covered by an overlay
-- [ ] **9. Drag & drop**: move items between lists, reorder a list, a slider, a resizable box
-- [ ] **10. Mouse & keyboard**: hover menus, tooltips, a key logger (key and code), shortcuts, focus and blur, copy/paste
+## M9 — Pages: Buttons, Drag & drop, Mouse & keyboard  [x]
+- [x] **3. Buttons & clicks**: double-click, right-click menu, click-and-hold, a button enabled after a delay, a button that dodges the mouse, a hidden-then-shown button, a button covered by an overlay
+- [x] **9. Drag & drop**: move items between lists, reorder a list, a slider, a resizable box
+- [x] **10. Mouse & keyboard**: hover menus, tooltips, a key logger (key and code), shortcuts, focus and blur, copy/paste
+
+**Decisions made while building:**
+- Pages: `/pages/buttons.html`, `/pages/drag-drop.html`, `/pages/mouse-keyboard.html`. Each is a grid of small exercises (instruction, stage, and an outcome line with `role="status"` and a `*-result` test ID to assert on), styled by a new `public/css/exercises.css`.
+- Buttons: click counter, double-click (single clicks reported too), the page's own right-click menu (also <kbd>Shift</kbd>+<kbd>F10</kbd>, arrow keys, <kbd>Esc</kbd>), click-and-hold for 2 s (mouse or <kbd>Space</kbd>), a button enabled after a random 2–5 s, a dodging button that gives up after five jumps, three buttons hidden three ways (`hidden`, `visibility`, `opacity: 0`; the last is clickable while invisible), and a button under a cookie overlay.
+- Drag and drop: a three-column board using native HTML5 drag and drop; a reorderable list, a custom `role="slider"` and a resize handle using pointer events. All of them except the board also work from the keyboard. Found while testing: if the page scrolls during a native drag, Chromium starts the drag from whatever is under the pointer afterwards; the page says to scroll the board into view first.
+- Mouse and keyboard: a two-level hover menu (0.3 s close delay; a click pins it open), a custom tooltip with a 0.5 s delay next to a native `title` tooltip, a key logger (`key`, `code`, modifiers), page shortcuts (<kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>, <kbd>?</kbd>, the sequence <kbd>g</kbd> <kbd>h</kbd>) that are ignored in text fields, focus/blur logging with a field skipped by <kbd>Tab</kbd> and blur validation, and copy/paste through the Clipboard API (needs `clipboard-read`/`clipboard-write`).
+- Random elements (the 2–5 s delay, the dodge positions) are deliberate and described on the page.
 
 ## M10 — Pages: Tables, Dynamic content / waits  [ ]
 - [ ] **4. Tables**: static, sortable, filterable, paged, editable cells, row checkboxes with "select all", nested header, API-loaded with a spinner

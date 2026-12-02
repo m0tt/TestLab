@@ -185,6 +185,16 @@
   background: var(--sheet);
 }
 
+.tricks > * + * {
+  margin-top: var(--space-2);
+}
+
+.tricks ul {
+  display: grid;
+  gap: var(--space-1);
+  padding-left: var(--space-5);
+}
+
 /* ---- Home: hero ---- */
 
 .hero {
