@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/fonts/recursive-latin-full.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/exercises.css" />
+    <script src="/js/theme-init.js"></script>
+    <title>Upload and download · TestLab</title>
+    <script type="module" src="/js/pages/upload-download.js"></script>
+  </head>
+  <body>
+    <div data-slot="header"></div>
+    <main class="wrap">
+      <div class="page-intro">
+        <h1 data-testid="page-title">Upload and download</h1>
+        <p class="lede">
+          Send files to the server through a file input, a multi-file picker and a drop zone, then
+          download them again along with three generated reports.
+        </p>
+        <div class="tricks" data-testid="page-tricks">
+          <p><strong>Tricks on this page:</strong></p>
+          <ul>
+            <li>
+              The single upload's <code>accept</code> list only filters the browser's file dialog. A
+              file set from a test is sent anyway, and the server answers 415 for a type it does not
+              allow and 413 for a file over its size limit (5 MB unless the server was configured
+              otherwise).
+            </li>
+            <li>
+              The server takes at most five files per request, so picking six in the multi-file
+              upload gives a 400.
+            </li>
+            <li>
+              Failed uploads are real failed requests, so the browser logs them in the console.
+            </li>
+            <li>
+              The drop zone checks files itself before sending anything: images and PDFs only, up to
+              1 MB each. Its file input is hidden behind a Choose files button, so either wait for
+              the file chooser or set the files on the hidden input.
+            </li>
+            <li>
+              Drop-zone progress is real upload progress. On localhost it jumps to 100 % almost at
+              once; throttle the network to watch it move.
+            </li>
+            <li>
+              The three reports come from the server. The notes file is made in the browser, so it
+              causes no request at all.
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercises">
+        <section class="exercise" aria-labelledby="ex-single">
+          <h2 id="ex-single">Single file</h2>
+          <p>Choose one file and press Upload.</p>
+          <form class="stage upload-form" data-hook="single-form" novalidate>
+            <label class="field-label" for="single-input">File to upload</label>
+            <input
+              id="single-input"
+              class="file-input"
+              type="file"
+              name="file"
+              accept=".txt,.csv,.json,.pdf,.png,.jpg,.jpeg,.gif,.webp"
+              data-testid="single-input"
+              data-hook="single-input"
+            />
+            <button
+              type="submit"
+              class="btn"
+              disabled
+              data-testid="single-submit"
+              data-hook="single-submit"
+            >
+              Upload
+            </button>
+          </form>
+          <p class="outcome" role="status" data-testid="single-result" data-hook="single-result">
+            No file chosen.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-multiple">
+          <h2 id="ex-multiple">Several files</h2>
+          <p>Choose up to five files at once. They are sent in one request.</p>
+          <form class="stage upload-form" data-hook="multi-form" novalidate>
+            <label class="field-label" for="multi-input">Files to upload</label>
+            <input
+              id="multi-input"
+              class="file-input"
+              type="file"
+              name="file"
+              multiple
+              data-testid="multi-input"
+              data-hook="multi-input"
+            />
+            <ul class="chosen" data-testid="multi-chosen" data-hook="multi-chosen" hidden></ul>
+            <div class="form-actions">
+              <button
+                type="submit"
+                class="btn"
+                disabled
+                data-testid="multi-submit"
+                data-hook="multi-submit"
+              >
+                Upload files
+              </button>
+              <button
+                type="button"
+                class="btn btn-quiet"
+                disabled
+                data-testid="multi-clear"
+                data-hook="multi-clear"
+              >
+                Clear
+              </button>
+            </div>
+          </form>
+          <p class="outcome" role="status" data-testid="multi-result" data-hook="multi-result">
+            No files chosen.
+          </p>
+        </section>
+
+        <section class="exercise exercise-wide" aria-labelledby="ex-drop">
+          <h2 id="ex-drop">Drop zone</h2>
+          <p>
+            Drop images or PDFs on the zone, or press Choose files. Each file is checked, then
+            uploaded on its own with a progress bar.
+          </p>
+          <div class="dropzone" data-testid="dropzone" data-hook="dropzone">
+            <p class="dropzone-title">Drop images or PDFs here</p>
+            <p class="dropzone-rule">PNG, JPG, GIF, WebP or PDF, up to 1 MB each</p>
+            <button
+              type="button"
+              class="btn btn-quiet"
+              data-testid="drop-browse"
+              data-hook="drop-browse"
+            >
+              Choose files
+            </button>
+            <input
+              type="file"
+              multiple
+              hidden
+              accept=".png,.jpg,.jpeg,.gif,.webp,.pdf"
+              aria-label="Files for the drop zone"
+              data-testid="drop-input"
+              data-hook="drop-input"
+            />
+          </div>
+          <ol class="queue" data-testid="drop-queue" data-hook="drop-queue" hidden></ol>
+          <p class="outcome" role="status" data-testid="drop-result" data-hook="drop-result">
+            Nothing dropped yet.
+          </p>
+        </section>
+
+        <section class="exercise exercise-wide" aria-labelledby="ex-uploaded">
+          <h2 id="ex-uploaded">Uploaded on this visit</h2>
+          <p>
+            Everything uploaded above, newest first. Download a file to get it back unchanged, or
+            delete it from the server.
+          </p>
+          <div class="table-wrap">
+            <table class="table" data-testid="uploaded-table">
+              <caption>
+                Files stored on the server. The list starts empty on every visit.
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">#</th>
+                  <th scope="col">Name</th>
+                  <th scope="col">Type</th>
+                  <th scope="col" class="num">Size</th>
+                  <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody data-testid="uploaded-rows" data-hook="uploaded-rows">
+                <tr data-hook="uploaded-empty">
+                  <td colspan="5" class="empty-cell">Nothing uploaded yet.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p
+            class="outcome"
+            role="status"
+            data-testid="uploaded-result"
+            data-hook="uploaded-result"
+          >
+            0 files on the server from this visit.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-reports">
+          <h2 id="ex-reports">Reports</h2>
+          <p>Product reports generated by the server from the current data.</p>
+          <ul class="downloads" data-hook="reports">
+            <li>
+              <a
+                class="download-link"
+                href="/api/download/report.csv"
+                download
+                data-testid="download-csv"
+              >
+                <span class="download-ext">CSV</span>
+                <span>Every product, one row each</span>
+              </a>
+            </li>
+            <li>
+              <a
+                class="download-link"
+                href="/api/download/report.pdf"
+                download
+                data-testid="download-pdf"
+              >
+                <span class="download-ext">PDF</span>
+                <span>Product table, printable</span>
+              </a>
+            </li>
+            <li>
+              <a
+                class="download-link"
+                href="/api/download/report.txt"
+                download
+                data-testid="download-txt"
+              >
+                <span class="download-ext">TXT</span>
+                <span>Stock summary by category</span>
+              </a>
+            </li>
+          </ul>
+          <p class="outcome" role="status" data-testid="reports-result" data-hook="reports-result">
+            Nothing downloaded yet.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-notes">
+          <h2 id="ex-notes">File made in the browser</h2>
+          <p>Write a note and save it as <code>notes.txt</code>. Nothing is sent to the server.</p>
+          <div class="stage notes-stage">
+            <label class="field-label" for="notes-text">Note</label>
+            <textarea
+              id="notes-text"
+              class="input notes-text"
+              rows="4"
+              data-testid="notes-text"
+              data-hook="notes-text"
+            ></textarea>
+            <button type="button" class="btn" data-testid="notes-save" data-hook="notes-save">
+              Save as notes.txt
+            </button>
+          </div>
+          <p class="outcome" role="status" data-testid="notes-result" data-hook="notes-result">
+            Not saved yet.
+          </p>
+        </section>
+      </div>
+    </main>
+    <div data-slot="footer"></div>
+  </body>
+</html>

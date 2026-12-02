@@ -26,7 +26,7 @@ Choices made: **Node + Express + TypeScript** backend, **vanilla HTML/CSS/JS** f
 | M9 | Pages: Buttons, Drag & drop, Mouse & keyboard | [x] |
 | M10 | Pages: Tables, Dynamic content / waits | [x] |
 | M11 | Pages: Alerts & dialogs, Frames & windows, Shadow DOM | [x] |
-| M12 | Pages: Upload & download, Widgets | [ ] |
+| M12 | Pages: Upload & download, Widgets | [x] |
 | M13 | Page: Mini shop (end-to-end flow) | [ ] |
 | M14 | Pages: Storage & cookies, Network & realtime (+ WebSocket/SSE server) | [ ] |
 | M15 | Pages: Accessibility & visual, Broken things | [ ] |
@@ -245,9 +245,16 @@ TestLab_AI_ver2/
 - `<tl-panel>` (defined in `shadow-dom.js`) has `title`, default and `actions` slots with fallback content, and a Collapse button inside its shadow root that fires `panel-toggle`.
 - The modal `<dialog>` needs `margin: auto` back, because the base reset removes it.
 
-## M12 — Pages: Upload & download, Widgets  [ ]
-- [ ] **11. Upload & download**: single and multiple upload, drag-drop zone with progress, type and size errors, CSV, PDF and TXT downloads
-- [ ] **12. Widgets**: tabs, accordion, carousel, custom date picker, autocomplete (API, debounced), multi-step wizard, star rating, toggles, breadcrumbs, tree view
+## M12 — Pages: Upload & download, Widgets  [x]
+- [x] **11. Upload & download**: single and multiple upload, drag-drop zone with progress, type and size errors, CSV, PDF and TXT downloads
+- [x] **12. Widgets**: tabs, accordion, carousel, custom date picker, autocomplete (API, debounced), multi-step wizard, star rating, toggles, breadcrumbs, tree view
+
+**Decisions made while building:**
+- Pages: `/pages/upload-download.html` and `/pages/widgets.html`, in the exercise-grid layout. Styles are in `exercises.css`.
+- Upload and download: a single file input (its `accept` list only filters the dialog; the server's 413/415 answers are shown with their code), a multi-file input that lists the chosen files and sends them in one request (six files gives the server's 400), and a drop zone. The drop zone checks files in the browser before sending (images and PDFs, up to 1 MB each), has its input hidden behind a Choose files button, and uploads accepted files one at a time with `XMLHttpRequest` so each gets real progress (`role="progressbar"`). Everything uploaded lands in a table with Download (`/api/files/:id`) and Delete (`DELETE /api/files/:id`); rows are numbered per visit (`uploaded-row-N`), since file IDs are random. The reports are plain `download` links to `/api/download/report.*`; `notes.txt` is made in the browser from a Blob and causes no request. A file dropped outside the zone is ignored instead of opening in the tab.
+- Widgets: tabs (arrow keys, Home/End; Reviews loads 1 s after first opening), a one-open-at-a-time accordion, a carousel (5 tips, every 5 s, held while hovered or focused, Pause/Play, dots; hidden slides stay in the DOM with `aria-hidden` and `inert`), a date picker (non-modal `role="dialog"` with a `role="grid"`; weekdays from today to today + 60 days; other days are `aria-disabled`, still focusable, and say why when chosen; arrows, Home/End, PageUp/PageDown, Esc; typed `YYYY-MM-DD` is validated; day test IDs `date-YYYY-MM-DD`), an autocomplete combobox over `GET /api/products?q=` (300 ms debounce, 2 characters minimum, stale requests aborted, a visible request counter, `aria-activedescendant`), a three-step sign-up wizard (per-step validation, seats only for paid plans, `aria-current="step"`), `<tl-rating>` with Clear, switches (two `button role="switch"`, one `input type="checkbox" role="switch"`, one disabled, Auto-save busy for 1 s) and a `role="tree"` file tree whose selection drives the breadcrumbs (`tree-item-<path>`, `breadcrumb-<path>`, root is `root`).
+- The date picker depends on the real date on purpose; the page says so. Playwright counts `aria-disabled` as disabled, so clicking an unavailable day needs `force`; also noted on the page.
+- Both pages fire no failing requests on load. Failed uploads after a deliberate action show in the console, as the page says.
 
 ## M13 — Page: Mini shop  [ ]
 - [ ] **13. Mini shop**: product list with search and filters → product detail → cart (localStorage) → checkout form with validation → order confirmation → order history (requires login)

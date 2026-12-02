@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/fonts/recursive-latin-full.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/exercises.css" />
+    <script src="/js/theme-init.js"></script>
+    <title>Widgets · TestLab</title>
+    <script type="module" src="/js/pages/widgets.js"></script>
+  </head>
+  <body>
+    <div data-slot="header"></div>
+    <main class="wrap">
+      <div class="page-intro">
+        <h1 data-testid="page-title">Widgets</h1>
+        <p class="lede">
+          Controls built from several parts: tabs, an accordion, a carousel, a date picker, a search
+          box with suggestions, a sign-up wizard, a rating, switches and a file tree.
+        </p>
+        <div class="tricks" data-testid="page-tricks">
+          <p><strong>Tricks on this page:</strong></p>
+          <ul>
+            <li>
+              The Reviews tab loads its content the first time it is opened, about a second later.
+            </li>
+            <li>Only one accordion section stays open; opening another closes the first.</li>
+            <li>
+              The carousel moves on by itself every five seconds unless the pointer or focus is on
+              it, or it is paused. Slides that are not showing are still in the page, just moved
+              outside the box and marked <code>aria-hidden</code>, so a plain visibility check can
+              count them as visible.
+            </li>
+            <li>
+              The date picker's dates depend on today: you can pick a weekday from today up to 60
+              days ahead. Weekends and dates out of range are marked <code>aria-disabled</code> but
+              are not real disabled buttons: they still take focus, and choosing one explains why it
+              can't be picked. Playwright counts <code>aria-disabled</code> as disabled, so clicking
+              one needs <code>force</code>.
+            </li>
+            <li>
+              Product suggestions come from <code>GET /api/products</code>, 300 ms after you stop
+              typing and only from two characters on. The page counts the requests it sends, and a
+              request still running when you type again is cancelled.
+            </li>
+            <li>
+              The wizard checks each step before letting you go on. The seat count only exists for
+              the paid plans.
+            </li>
+            <li>
+              The star rating is the <code>&lt;tl-rating&gt;</code> element from the Shadow DOM
+              page, so its stars live in a shadow root.
+            </li>
+            <li>
+              Two switches are buttons with <code>aria-checked</code> and one is a checkbox with
+              <code>role="switch"</code>. Auto-save takes a second to apply and is busy meanwhile.
+            </li>
+            <li>
+              Each tree item contains its children, so a click aimed at the middle of an open folder
+              lands on one of them. Aim at the folder's name instead.
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="exercises">
+        <section class="exercise" aria-labelledby="ex-tabs">
+          <h2 id="ex-tabs">Tabs</h2>
+          <p>Switch tabs with a click or the arrow keys.</p>
+          <div class="tabs" data-hook="tabs">
+            <div class="tablist" role="tablist" aria-label="Desk lamp">
+              <button
+                type="button"
+                class="tab"
+                role="tab"
+                id="tab-overview"
+                aria-selected="true"
+                aria-controls="panel-overview"
+                data-testid="tab-overview"
+              >
+                Overview
+              </button>
+              <button
+                type="button"
+                class="tab"
+                role="tab"
+                id="tab-specs"
+                aria-selected="false"
+                aria-controls="panel-specs"
+                tabindex="-1"
+                data-testid="tab-specs"
+              >
+                Specs
+              </button>
+              <button
+                type="button"
+                class="tab"
+                role="tab"
+                id="tab-reviews"
+                aria-selected="false"
+                aria-controls="panel-reviews"
+                tabindex="-1"
+                data-testid="tab-reviews"
+              >
+                Reviews
+              </button>
+            </div>
+            <div
+              class="tabpanel"
+              role="tabpanel"
+              id="panel-overview"
+              aria-labelledby="tab-overview"
+              tabindex="0"
+              data-testid="panel-overview"
+            >
+              <p>
+                A desk lamp with a weighted base and an arm that holds its angle. Warm light, no
+                flicker.
+              </p>
+            </div>
+            <div
+              class="tabpanel"
+              role="tabpanel"
+              id="panel-specs"
+              aria-labelledby="tab-specs"
+              tabindex="0"
+              hidden
+              data-testid="panel-specs"
+            >
+              <dl class="specs">
+                <dt>Height</dt>
+                <dd>48 cm</dd>
+                <dt>Bulb</dt>
+                <dd>LED, 2700 K</dd>
+                <dt>Cable</dt>
+                <dd>1.8 m</dd>
+              </dl>
+            </div>
+            <div
+              class="tabpanel"
+              role="tabpanel"
+              id="panel-reviews"
+              aria-labelledby="tab-reviews"
+              tabindex="0"
+              hidden
+              data-testid="panel-reviews"
+              data-hook="panel-reviews"
+            >
+              <p class="loading">
+                <span class="spinner" aria-hidden="true"></span>
+                Loading reviews…
+              </p>
+            </div>
+          </div>
+          <p class="outcome" role="status" data-testid="tabs-result" data-hook="tabs-result">
+            Showing Overview.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-accordion">
+          <h2 id="ex-accordion">Accordion</h2>
+          <p>Open a question to read its answer.</p>
+          <div class="accordion" data-hook="accordion">
+            <h3>
+              <button
+                type="button"
+                class="accordion-trigger"
+                aria-expanded="false"
+                aria-controls="faq-shipping"
+                data-testid="faq-shipping-toggle"
+              >
+                How long does shipping take?
+              </button>
+            </h3>
+            <div class="accordion-panel" id="faq-shipping" hidden data-testid="faq-shipping-panel">
+              <p>Two to four working days inside the EU.</p>
+            </div>
+            <h3>
+              <button
+                type="button"
+                class="accordion-trigger"
+                aria-expanded="false"
+                aria-controls="faq-returns"
+                data-testid="faq-returns-toggle"
+              >
+                Can I return an order?
+              </button>
+            </h3>
+            <div class="accordion-panel" id="faq-returns" hidden data-testid="faq-returns-panel">
+              <p>Yes, within 30 days, as long as it is unused.</p>
+            </div>
+            <h3>
+              <button
+                type="button"
+                class="accordion-trigger"
+                aria-expanded="false"
+                aria-controls="faq-payment"
+                data-testid="faq-payment-toggle"
+              >
+                Which payment methods work?
+              </button>
+            </h3>
+            <div class="accordion-panel" id="faq-payment" hidden data-testid="faq-payment-panel">
+              <p>Cards and bank transfer. Nothing is charged; this is a practice site.</p>
+            </div>
+            <h3>
+              <button
+                type="button"
+                class="accordion-trigger"
+                aria-expanded="false"
+                aria-controls="faq-account"
+                data-testid="faq-account-toggle"
+              >
+                Do I need an account?
+              </button>
+            </h3>
+            <div class="accordion-panel" id="faq-account" hidden data-testid="faq-account-panel">
+              <p>Only to see your order history.</p>
+            </div>
+          </div>
+          <p
+            class="outcome"
+            role="status"
+            data-testid="accordion-result"
+            data-hook="accordion-result"
+          >
+            All questions are closed.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-carousel">
+          <h2 id="ex-carousel">Carousel</h2>
+          <p>Five tips that rotate on their own. Pause them, or step through by hand.</p>
+          <div
+            class="carousel"
+            role="region"
+            aria-roledescription="carousel"
+            aria-label="Testing tips"
+            data-testid="carousel"
+            data-hook="carousel"
+          >
+            <div class="carousel-controls">
+              <button
+                type="button"
+                class="btn btn-quiet btn-small"
+                data-testid="carousel-pause"
+                data-hook="carousel-pause"
+              >
+                Pause
+              </button>
+              <button
+                type="button"
+                class="btn btn-quiet btn-small"
+                aria-label="Previous tip"
+                data-testid="carousel-prev"
+                data-hook="carousel-prev"
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                class="btn btn-quiet btn-small"
+                aria-label="Next tip"
+                data-testid="carousel-next"
+                data-hook="carousel-next"
+              >
+                ›
+              </button>
+            </div>
+            <div class="carousel-window">
+              <div class="carousel-track" aria-live="off" data-hook="carousel-track"></div>
+            </div>
+            <div class="carousel-dots" data-hook="carousel-dots"></div>
+          </div>
+          <p
+            class="outcome"
+            role="status"
+            data-testid="carousel-result"
+            data-hook="carousel-result"
+          >
+            Showing tip 1 of 5. Rotating.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-date">
+          <h2 id="ex-date">Date picker</h2>
+          <p>Pick a delivery day from the calendar, or type it as YYYY-MM-DD.</p>
+          <div class="stage date-stage" data-hook="date-stage">
+            <div class="field">
+              <label for="date-input">Delivery date</label>
+              <div class="date-field">
+                <input
+                  id="date-input"
+                  class="input"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  placeholder="YYYY-MM-DD"
+                  aria-describedby="date-hint date-error"
+                  data-testid="date-input"
+                  data-hook="date-input"
+                />
+                <button
+                  type="button"
+                  class="btn btn-quiet date-toggle"
+                  aria-label="Choose delivery date"
+                  aria-haspopup="dialog"
+                  aria-expanded="false"
+                  data-testid="date-toggle"
+                  data-hook="date-toggle"
+                >
+                  <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+                    <rect
+                      x="2.5"
+                      y="4"
+                      width="15"
+                      height="13"
+                      rx="1.5"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.6"
+                    />
+                    <path d="M2.5 8h15M6.5 2v4M13.5 2v4" stroke="currentColor" stroke-width="1.6" />
+                  </svg>
+                </button>
+              </div>
+              <p class="field-hint" id="date-hint" data-hook="date-hint">
+                A weekday from today up to 60 days ahead.
+              </p>
+              <p
+                class="field-error"
+                id="date-error"
+                hidden
+                data-testid="date-error"
+                data-hook="date-error"
+              ></p>
+            </div>
+            <div
+              class="calendar"
+              role="dialog"
+              aria-label="Choose a delivery date"
+              hidden
+              data-testid="calendar"
+              data-hook="calendar"
+            >
+              <div class="calendar-head">
+                <button
+                  type="button"
+                  class="btn btn-quiet btn-small"
+                  aria-label="Previous month"
+                  data-testid="calendar-prev"
+                  data-hook="calendar-prev"
+                >
+                  ‹
+                </button>
+                <p
+                  class="calendar-month"
+                  aria-live="polite"
+                  data-testid="calendar-month"
+                  data-hook="calendar-month"
+                ></p>
+                <button
+                  type="button"
+                  class="btn btn-quiet btn-small"
+                  aria-label="Next month"
+                  data-testid="calendar-next"
+                  data-hook="calendar-next"
+                >
+                  ›
+                </button>
+              </div>
+              <table class="calendar-grid" role="grid" data-hook="calendar-grid">
+                <thead>
+                  <tr>
+                    <th scope="col" abbr="Monday">Mo</th>
+                    <th scope="col" abbr="Tuesday">Tu</th>
+                    <th scope="col" abbr="Wednesday">We</th>
+                    <th scope="col" abbr="Thursday">Th</th>
+                    <th scope="col" abbr="Friday">Fr</th>
+                    <th scope="col" abbr="Saturday">Sa</th>
+                    <th scope="col" abbr="Sunday">Su</th>
+                  </tr>
+                </thead>
+                <tbody data-hook="calendar-body"></tbody>
+              </table>
+            </div>
+          </div>
+          <p class="outcome" role="status" data-testid="date-result" data-hook="date-result">
+            No date chosen.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-autocomplete">
+          <h2 id="ex-autocomplete">Autocomplete</h2>
+          <p>Type part of a product name, then pick a suggestion with the mouse or the keyboard.</p>
+          <div class="stage combo-stage">
+            <div class="field combo">
+              <label for="ac-input">Product</label>
+              <input
+                id="ac-input"
+                class="input"
+                type="text"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded="false"
+                aria-controls="ac-listbox"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="Try “lamp” or “jacket”"
+                data-testid="autocomplete-input"
+                data-hook="ac-input"
+              />
+              <ul
+                class="listbox"
+                id="ac-listbox"
+                role="listbox"
+                aria-label="Products"
+                hidden
+                data-testid="autocomplete-list"
+                data-hook="ac-list"
+              ></ul>
+              <p class="combo-status" data-testid="autocomplete-status" data-hook="ac-status"></p>
+            </div>
+            <p class="combo-count">
+              Requests sent:
+              <strong data-testid="autocomplete-request-count" data-hook="ac-count">0</strong>
+            </p>
+          </div>
+          <p class="outcome" role="status" data-testid="autocomplete-result" data-hook="ac-result">
+            No product chosen.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-wizard">
+          <h2 id="ex-wizard">Sign-up wizard</h2>
+          <p>
+            Three steps. Each one is checked before you can go on, and Back keeps what you typed.
+          </p>
+          <ol class="steps" data-testid="wizard-steps" data-hook="wizard-steps">
+            <li aria-current="step">Details</li>
+            <li>Plan</li>
+            <li>Confirm</li>
+          </ol>
+          <form class="form wizard" novalidate data-testid="wizard" data-hook="wizard">
+            <fieldset class="wizard-step" data-hook="wizard-step-1">
+              <legend tabindex="-1">Your details</legend>
+              <div class="field">
+                <label for="wiz-name">Full name</label>
+                <input
+                  id="wiz-name"
+                  name="name"
+                  type="text"
+                  autocomplete="name"
+                  aria-describedby="wiz-name-error"
+                  data-testid="wizard-name"
+                  data-hook="wiz-name"
+                />
+                <p
+                  class="field-error"
+                  id="wiz-name-error"
+                  hidden
+                  data-testid="wizard-name-error"
+                  data-hook="wiz-name-error"
+                ></p>
+              </div>
+              <div class="field">
+                <label for="wiz-email">Email</label>
+                <input
+                  id="wiz-email"
+                  name="email"
+                  type="email"
+                  autocomplete="email"
+                  aria-describedby="wiz-email-error"
+                  data-testid="wizard-email"
+                  data-hook="wiz-email"
+                />
+                <p
+                  class="field-error"
+                  id="wiz-email-error"
+                  hidden
+                  data-testid="wizard-email-error"
+                  data-hook="wiz-email-error"
+                ></p>
+              </div>
+            </fieldset>
+
+            <fieldset class="wizard-step" hidden data-hook="wizard-step-2">
+              <legend tabindex="-1">Choose a plan</legend>
+              <div class="check-list" role="radiogroup" aria-label="Plan">
+                <label class="check">
+                  <input
+                    type="radio"
+                    name="plan"
+                    value="free"
+                    checked
+                    data-testid="wizard-plan-free"
+                  />
+                  Free, for one person
+                </label>
+                <label class="check">
+                  <input type="radio" name="plan" value="team" data-testid="wizard-plan-team" />
+                  Team, $8 per seat a month
+                </label>
+                <label class="check">
+                  <input
+                    type="radio"
+                    name="plan"
+                    value="business"
+                    data-testid="wizard-plan-business"
+                  />
+                  Business, $15 per seat a month
+                </label>
+              </div>
+              <div class="field" hidden data-hook="wiz-seats-field">
+                <label for="wiz-seats">Seats</label>
+                <input
+                  id="wiz-seats"
+                  name="seats"
+                  type="number"
+                  min="2"
+                  max="50"
+                  value="2"
+                  aria-describedby="wiz-seats-hint wiz-seats-error"
+                  data-testid="wizard-seats"
+                  data-hook="wiz-seats"
+                />
+                <p class="field-hint" id="wiz-seats-hint">From 2 to 50.</p>
+                <p
+                  class="field-error"
+                  id="wiz-seats-error"
+                  hidden
+                  data-testid="wizard-seats-error"
+                  data-hook="wiz-seats-error"
+                ></p>
+              </div>
+            </fieldset>
+
+            <fieldset class="wizard-step" hidden data-hook="wizard-step-3">
+              <legend tabindex="-1">Check and confirm</legend>
+              <dl class="details" data-testid="wizard-summary" data-hook="wiz-summary"></dl>
+              <label class="check">
+                <input
+                  type="checkbox"
+                  name="terms"
+                  aria-describedby="wiz-terms-error"
+                  data-testid="wizard-terms"
+                  data-hook="wiz-terms"
+                />
+                I agree to the practice terms
+              </label>
+              <p
+                class="field-error"
+                id="wiz-terms-error"
+                hidden
+                data-testid="wizard-terms-error"
+                data-hook="wiz-terms-error"
+              ></p>
+            </fieldset>
+
+            <div class="form-actions">
+              <button
+                type="button"
+                class="btn btn-quiet"
+                hidden
+                data-testid="wizard-back"
+                data-hook="wiz-back"
+              >
+                Back
+              </button>
+              <button type="submit" class="btn" data-testid="wizard-next" data-hook="wiz-next">
+                Next
+              </button>
+            </div>
+          </form>
+          <p class="outcome" role="status" data-testid="wizard-result" data-hook="wizard-result">
+            Step 1 of 3: Details.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-rating">
+          <h2 id="ex-rating">Star rating</h2>
+          <p>Rate this page. The stars are inside a shadow root.</p>
+          <div class="stage rating-stage">
+            <div class="rating-row">
+              <span>Your rating</span>
+              <tl-rating
+                label="Rate this page"
+                data-testid="rating-input"
+                data-hook="rating-input"
+              ></tl-rating>
+              <button
+                type="button"
+                class="btn btn-quiet btn-small"
+                disabled
+                data-testid="rating-clear"
+                data-hook="rating-clear"
+              >
+                Clear
+              </button>
+            </div>
+            <div class="rating-row">
+              <span>Average</span>
+              <tl-rating
+                value="4"
+                readonly
+                label="Average rating, 4 of 5"
+                data-testid="rating-average"
+              ></tl-rating>
+            </div>
+          </div>
+          <p class="outcome" role="status" data-testid="rating-result" data-hook="rating-result">
+            Not rated yet.
+          </p>
+        </section>
+
+        <section class="exercise" aria-labelledby="ex-toggles">
+          <h2 id="ex-toggles">Switches</h2>
+          <p>Turn the settings on and off.</p>
+          <ul class="settings" data-hook="toggles">
+            <li>
+              <span class="setting-label" id="sw-orders-label">Email me about orders</span>
+              <button
+                type="button"
+                class="switch"
+                role="switch"
+                aria-checked="true"
+                aria-labelledby="sw-orders-label"
+                data-name="Email me about orders"
+                data-testid="switch-orders"
+              >
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+              </button>
+            </li>
+            <li>
+              <label class="setting-label" for="sw-weekly">Weekly summary</label>
+              <input
+                id="sw-weekly"
+                class="switch-input"
+                type="checkbox"
+                role="switch"
+                data-name="Weekly summary"
+                data-testid="switch-weekly"
+              />
+            </li>
+            <li>
+              <span class="setting-label" id="sw-autosave-label">Auto-save drafts</span>
+              <button
+                type="button"
+                class="switch"
+                role="switch"
+                aria-checked="false"
+                aria-labelledby="sw-autosave-label"
+                data-name="Auto-save drafts"
+                data-slow="true"
+                data-testid="switch-autosave"
+              >
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+              </button>
+            </li>
+            <li>
+              <span class="setting-label" id="sw-beta-label">
+                Beta features
+                <span class="setting-note" id="sw-beta-note">Only an admin can change this.</span>
+              </span>
+              <button
+                type="button"
+                class="switch"
+                role="switch"
+                aria-checked="false"
+                aria-labelledby="sw-beta-label"
+                aria-describedby="sw-beta-note"
+                disabled
+                data-name="Beta features"
+                data-testid="switch-beta"
+              >
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+              </button>
+            </li>
+          </ul>
+          <p class="outcome" role="status" data-testid="toggles-result" data-hook="toggles-result">
+            On: Email me about orders.
+          </p>
+        </section>
+
+        <section class="exercise exercise-wide" aria-labelledby="ex-tree">
+          <h2 id="ex-tree">Tree view and breadcrumbs</h2>
+          <p>
+            Open folders and select a file in the tree. The breadcrumbs follow the selection; use
+            them to jump back up.
+          </p>
+          <div class="tree-layout">
+            <ul
+              class="tree"
+              role="tree"
+              aria-label="Project files"
+              data-testid="tree"
+              data-hook="tree"
+            ></ul>
+            <div class="tree-side">
+              <nav aria-label="Breadcrumb" class="breadcrumbs">
+                <ol data-testid="breadcrumbs" data-hook="breadcrumbs"></ol>
+              </nav>
+              <p class="tree-detail" data-testid="tree-detail" data-hook="tree-detail"></p>
+            </div>
+          </div>
+          <p class="outcome" role="status" data-testid="tree-result" data-hook="tree-result">
+            Selected: testlab.
+          </p>
+        </section>
+      </div>
+    </main>
+    <div data-slot="footer"></div>
+  </body>
+</html>

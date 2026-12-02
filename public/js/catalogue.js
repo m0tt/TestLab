@@ -95,7 +95,7 @@ export const GROUPS = [
         title: 'Upload and download',
         description: 'Upload one or many files, drop them on a zone and download reports.',
         practise: 'file choosers, upload errors, download events',
-        built: false,
+        built: true,
       },
       {
         slug: 'storage',
@@ -122,7 +122,7 @@ export const GROUPS = [
         title: 'Widgets',
         description: 'Tabs, accordion, carousel, date picker, autocomplete, wizard and tree view.',
         practise: 'composite controls, debounced search, multi-step flows',
-        built: false,
+        built: true,
       },
       {
         slug: 'shop',
